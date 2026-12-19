@@ -1,0 +1,14 @@
+{
+  "schemaVersion": "mimosa-hook-status/v1",
+  "recordedAt": "2026-09-05T10:53:26.858Z",
+  "sessionId": "sess_ceb7c1b6-9d2c-4685-8715-0011ffc0b5d4",
+  "event": "PostToolUse",
+  "toolName": "Edit",
+  "file": "C:\\Users\\22701\\Desktop\\nodeServers\\docs\\development\\设备ID全链路梳理.md",
+  "outcome": "clear",
+  "coverage": "complete",
+  "findingCount": 0,
+  "durationMs": 9,
+  "hostState": "hook_complete",
+  "reportHint": ".mimosa/reports/"
+}

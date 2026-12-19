@@ -51,14 +51,14 @@ export default defineConfig(({ mode }) => {
       alias: {
         '@': fileURLToPath(new URL('./src', import.meta.url)),
         // 人机挑战页共享库（纯源码，不经 npm 安装）
-        'challenge-client': fileURLToPath(new URL('../packages/challenge-client/src/index.ts', import.meta.url)),
+        'challenge-client': fileURLToPath(new URL('./packages/challenge-client/src/index.ts', import.meta.url)),
         // 子路径必须排在裸包名之前：alias 是前缀替换，`skinsuite` 在前会把
         // `skinsuite/vue` 改写成 `<…>/src/index.ts/vue`（scaffold 实际踩过）
-        'skinsuite/vue': fileURLToPath(new URL('../packages/theme-core/src/vue/index.ts', import.meta.url)),
-        'skinsuite/vite': fileURLToPath(new URL('../packages/theme-core/src/vite/index.ts', import.meta.url)),
-        skinsuite: fileURLToPath(new URL('../packages/theme-core/src/index.ts', import.meta.url)),
+        'skinsuite/vue': fileURLToPath(new URL('./packages/theme-core/src/vue/index.ts', import.meta.url)),
+        'skinsuite/vite': fileURLToPath(new URL('./packages/theme-core/src/vite/index.ts', import.meta.url)),
+        skinsuite: fileURLToPath(new URL('./packages/theme-core/src/index.ts', import.meta.url)),
         // 日志库源码直供（只走浏览器入口，Node 入口不进包）
-        'wb-logkit': fileURLToPath(new URL('../packages/log/src/index.js', import.meta.url))
+        'wb-logkit': fileURLToPath(new URL('./packages/log/src/index.js', import.meta.url))
       }
     },
     server: {
