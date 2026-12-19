@@ -16,11 +16,11 @@
   "dependencies": {
     "axios": "^1.7.9",
     "pinia": "^3.0.1",
-    "skinsuite": "^1.0.0",
-    "stable-deviceid": "file:packages/shared-device",
+    "skinsuite": "^1.4.0",
+    "stable-deviceid": "^1.0.3",
     "vue": "^3.5.13",
     "vue-router": "^4.5.0",
-    "wb-logkit": "file:packages/log"
+    "wb-logkit": "^1.0.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

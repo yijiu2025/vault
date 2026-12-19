@@ -26,6 +26,7 @@
       "challenge-client": ["packages/challenge-client/src/index.ts"]
     }
   },
+  "_pathsNote": "paths 手抄自 config/aliases.ts（本地 packages 形态）；npm 包 files 带 src，types 本就指向包内源码，两种形态同一份声明",
   "include": [
     "src/**/*.ts",
     "src/**/*.d.ts",
