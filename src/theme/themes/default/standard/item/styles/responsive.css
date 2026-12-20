@@ -15,20 +15,25 @@
     gap: 12px;
   }
 
-  /* 固定工具条窄屏两行：导航行（返回 34 + 面包屑）／动作行（单行横滑，不再折成三行）；
-     动作行给 padding-right 作露边：最后一个键被切掉一截，才看得出还能往右滑。
+  /* 窄屏工具条收成单行：返回钉左、面包屑随中、动作键接右横滑（不再拆两行各占半截）；
+     动作区给 padding-right 作露边：最后一个键被切掉一截，才看得出还能往右滑。
      top 不在这里改：它取 --shell-bar-h，跟着实际挂的壳走（壳与断点可能解耦）。 */
   .detail__bar {
     padding: 6px;
     gap: 6px;
+    flex-wrap: nowrap;
   }
 
   .detail__bar-nav {
     gap: 4px;
+    flex: 0 1 auto;
   }
 
   .detail__bar-actions {
-    width: 100%;
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    justify-content: flex-end;
     flex-wrap: nowrap;
     gap: 6px;
     overflow-x: auto;
@@ -63,26 +68,11 @@
   }
 }
 
-/* ≤560：面包屑整条隐藏（返回键已经表达「离开这一页」）。
-   导航行只剩返回键后不再值得独占一行：工具条收成单行——
-   返回键钉在左、动作键接在右侧继续横滑，不再上下两行各占半截。 */
+/* ≤560：面包屑整条隐藏（返回键已经表达「离开这一页」），
+   返回键不再给面包屑留位。 */
 @media (max-width: 560px) {
   .detail__crumb {
     display: none;
-  }
-
-  .detail__bar {
-    flex-wrap: nowrap;
-  }
-
-  .detail__bar-nav {
-    flex: 0 0 auto;
-  }
-
-  .detail__bar-actions {
-    flex: 1 1 auto;
-    width: auto;
-    min-width: 0;
   }
 }
 
