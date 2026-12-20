@@ -688,16 +688,16 @@ onBeforeUnmount(() => {
     padding: 16px 14px 14px;
   }
 
-  /* 窄屏参考稿顺序：ID 胶囊在上、标题在下 */
+  /* 窄屏改为纵向排布：标题在上（头部主角），ID 元信息行放标题下、
+   弱化成轻量行——去边框/底色/定高，允许在段间换行；分隔符隐藏——
+   「复制 / AI 提示词」自带图标文案，换行后段尾悬着「·」只会显得散乱。
+   与「更新于」faint 行同风格。 */
   .ch__top {
-    flex-direction: column-reverse;
+    flex-direction: column;
     align-items: flex-start;
-    gap: 10px;
+    gap: 8px;
   }
 
-  /* ID 胶囊弱化成轻量元信息行：去掉铁盒（边框/底色/定高），
-     允许在段间换行；分隔符隐藏——「复制 / AI 提示词」自带图标文案，
-     换行后段尾悬着「·」只会显得散乱。与「更新于」faint 行同风格。 */
   .ch__id {
     height: auto;
     padding: 0;
