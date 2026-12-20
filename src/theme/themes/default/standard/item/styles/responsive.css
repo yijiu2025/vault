@@ -63,10 +63,26 @@
   }
 }
 
-/* ≤560：面包屑整条隐藏（返回键已经表达「离开这一页」）。 */
+/* ≤560：面包屑整条隐藏（返回键已经表达「离开这一页」）。
+   导航行只剩返回键后不再值得独占一行：工具条收成单行——
+   返回键钉在左、动作键接在右侧继续横滑，不再上下两行各占半截。 */
 @media (max-width: 560px) {
   .detail__crumb {
     display: none;
+  }
+
+  .detail__bar {
+    flex-wrap: nowrap;
+  }
+
+  .detail__bar-nav {
+    flex: 0 0 auto;
+  }
+
+  .detail__bar-actions {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
   }
 }
 

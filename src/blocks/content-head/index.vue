@@ -695,6 +695,28 @@ onBeforeUnmount(() => {
     gap: 10px;
   }
 
+  /* ID 胶囊弱化成轻量元信息行：去掉铁盒（边框/底色/定高），
+     允许在段间换行；分隔符隐藏——「复制 / AI 提示词」自带图标文案，
+     换行后段尾悬着「·」只会显得散乱。与「更新于」faint 行同风格。 */
+  .ch__id {
+    height: auto;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    flex-wrap: wrap;
+    row-gap: 2px;
+    white-space: normal;
+  }
+
+  .ch__id-sep {
+    display: none;
+  }
+
+  .ch__id-code {
+    flex: 0 1 auto;
+  }
+
   .ch__main {
     flex: 0 0 auto;
     width: 100%;
