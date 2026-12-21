@@ -52,6 +52,7 @@ export const VAULT_PERMISSION = {
   ITEM_READ: 'vault:item:read',
   ITEM_WRITE: 'vault:item:write',
   ITEM_DELETE: 'vault:item:delete',
+  ITEM_REVIEW: 'vault:item:review',
   TEMPLATE_READ: 'vault:template:read',
   TEMPLATE_WRITE: 'vault:template:write',
   COLLECTION_WRITE: 'vault:collection:write',

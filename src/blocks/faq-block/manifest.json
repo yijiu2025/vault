@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "protocol": 1,
+  "code": "faq-block",
+  "name": "常见问题",
+  "description": "常见问题手风琴：问题搜索、答案支持 Markdown 安全渲染",
+  "groupId": "doc",
+  "sortOrder": 51,
+  "enabled": true,
+  "dataContract": {
+    "fieldSchema": [
+      {
+        "key": "items",
+        "type": "array",
+        "itemType": "object",
+        "label": "问题列表",
+        "hint": "每项：问题 / 答案（支持 Markdown）",
+        "required": true,
+        "searchable": true,
+        "maxItems": 60,
+        "fields": [
+          {
+            "key": "question",
+            "label": "问题",
+            "type": "string",
+            "maxLength": 200,
+            "searchable": true
+          },
+          {
+            "key": "answer",
+            "label": "答案（Markdown）",
+            "type": "markdown",
+            "multiline": true,
+            "maxLength": 20000,
+            "searchable": true
+          }
+        ]
+      }
+    ],
+    "fileSlots": [],
+    "specPrompt": "常见问题积木用 items 保存问答（question / answer）；question 一句话描述问题，answer 用 Markdown 写解答（支持代码块、列表、表格，原始 HTML 会被转义）；适合组件避坑、参数用法、性能与兼容性问答。",
+    "sampleValues": {
+      "items": [
+        {
+          "question": "为什么动画在某些设备上会卡顿？",
+          "answer": "优先使用 `transform` 与 `opacity`，避免触发布局重排的属性；同时开启**减少动态效果**降级。\n\n```css\n@media (prefers-reduced-motion: reduce) {\n  * { animation: none !important; }\n}\n```"
+        },
+        {
+          "question": "表单校验错误提示应该放在哪里？",
+          "answer": "放在输入框下方、与控件左对齐，并使用 `aria-describedby` 关联；错误文案说明**如何修正**，不要只说「格式错误」。"
+        },
+        {
+          "question": "Markdown 里可以直接写 HTML 吗？",
+          "answer": "默认**不允许**：原始 HTML 会被转义成文本显示，避免 XSS 风险。需要富交互时请使用媒体积木的 HTML 演示槽位。"
+        }
+      ]
+    }
+  }
+}

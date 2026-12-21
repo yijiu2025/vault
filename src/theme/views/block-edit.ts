@@ -87,4 +87,8 @@ export interface BlockEditContext {
   pickFiles: (slotKey: string, files: File[]) => Promise<void> | void;
   /** 移除槽位里的某个文件（按行 key） */
   removeFile: (slotKey: string, fileKey: string) => Promise<void> | void;
+  /** 当前动态字段值（BlockEditors 注入；edit.vue 编辑 fieldSchema 字段时读取） */
+  fieldValues?: Record<string, unknown>;
+  /** 写回一个动态字段（BlockEditors 注入） */
+  updateField?: (key: string, value: unknown) => void;
 }

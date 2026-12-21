@@ -1,0 +1,91 @@
+{
+  "code": "media-block",
+  "name": "媒体展示",
+  "description": "展示图片、视频、动图与 HTML 片段：编辑时按类型分槽上传，图片多时以 3D 封面流呈现，单图/少图走网格，点击图片放大预览。",
+  "groupId": "media",
+  "version": 1,
+  "protocol": 1,
+  "sortOrder": 20,
+  "enabled": true,
+  "dataContract": {
+    "fieldSchema": [],
+    "fileSlots": [
+      {
+        "slot": "images",
+        "role": "media-image",
+        "label": "图片 / 动图",
+        "mimes": [
+          "image/*"
+        ],
+        "accept": "image/png,image/jpeg,image/webp,image/gif,image/avif,image/svg+xml",
+        "multiple": true,
+        "required": false,
+        "allowCustomRoles": false
+      },
+      {
+        "slot": "videos",
+        "role": "media-video",
+        "label": "视频",
+        "mimes": [
+          "video/*"
+        ],
+        "accept": "video/mp4,video/webm,video/ogg",
+        "multiple": true,
+        "required": false,
+        "allowCustomRoles": false
+      },
+      {
+        "slot": "html",
+        "role": "media-html",
+        "label": "HTML 片段",
+        "mimes": [
+          "text/html"
+        ],
+        "accept": "text/html,.html",
+        "multiple": true,
+        "required": false,
+        "allowCustomRoles": false
+      }
+    ],
+    "specPrompt": "媒体展示积木按文件类型分区呈现：role=media-image 的图片/动图按 index 排序展示（多图版式由模板配置决定，支持封面流 / 网格 / 横排 / 叠放）；role=media-video 的视频用内嵌播放器；role=media-html 的 HTML 片段以沙箱 iframe 渲染。文件地址用 files[].url（服务端生成的相对路径；浏览器内带登录 Cookie 直接取，脚本/第三方调用需拼上 API 源地址并带 Authorization 请求头），同名 role 多张按 index 排序（0 是主文件）。",
+    "sampleValues": {
+      "files": [
+        {
+          "role": "media-image",
+          "name": "场景概念图-01.png",
+          "mime": "image/png",
+          "size": 524288,
+          "updatedAt": "2026-12-18T09:00:00"
+        },
+        {
+          "role": "media-image",
+          "name": "场景概念图-02.png",
+          "mime": "image/png",
+          "size": 512000,
+          "updatedAt": "2026-12-18T09:02:00"
+        },
+        {
+          "role": "media-image",
+          "name": "角色动图.gif",
+          "mime": "image/gif",
+          "size": 1843200,
+          "updatedAt": "2026-12-18T09:05:00"
+        },
+        {
+          "role": "media-video",
+          "name": "演示视频.mp4",
+          "mime": "video/mp4",
+          "size": 12582912,
+          "updatedAt": "2026-12-18T10:12:00"
+        },
+        {
+          "role": "media-html",
+          "name": "交互演示.html",
+          "mime": "text/html",
+          "size": 8192,
+          "updatedAt": "2026-12-18T10:30:00"
+        }
+      ]
+    }
+  }
+}

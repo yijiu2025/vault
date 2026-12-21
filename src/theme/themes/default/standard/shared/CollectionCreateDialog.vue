@@ -15,6 +15,7 @@ import { onMaskClick, onMaskPointerDown } from '@/utils/mask-click';
 import type { CollectionDraft } from '@/theme/views/collections';
 import { coverPayloadToFile, type CoverSavePayload } from '@/utils/cover-editor';
 import CoverDialog from './CoverDialog.vue';
+import MarkdownEditor from '@/blocks/markdown-block/MarkdownEditor.vue';
 import type { CoverDialogTarget } from './cover-dialog';
 
 const props = withDefaults(
@@ -196,15 +197,15 @@ function submit(): void {
           </div>
 
           <div class="c-field c-docedit">
-            <label class="c-label" for="ccd-doc">说明</label>
-            <textarea
-              id="ccd-doc"
+            <span class="c-label">说明（Markdown）</span>
+            <MarkdownEditor
               v-model="docMd"
-              class="input c-docedit__area"
-              rows="6"
-              placeholder="写一段这个目录的说明、用法或备注…"
-            ></textarea>
-            <p class="c-hint">按原样保存和显示，不需要 Markdown 语法；上限 400KB。</p>
+              :max-length="400000"
+              :initial-height="260"
+              show-toc
+              placeholder="# 目录说明&#10;&#10;支持 Markdown 语法，可切换编辑 / 分栏预览 / 全屏编辑…"
+            />
+            <p class="c-hint">支持 Markdown 语法（预览 / 分栏 / 全屏编辑）；上限 400KB。</p>
           </div>
 
           <p v-if="localError || error" class="c-error">{{ localError || error }}</p>

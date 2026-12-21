@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "protocol": 1,
+  "code": "storyboard-block",
+  "name": "分镜脚本",
+  "description": "逐镜分镜表：时间、场景、画面、旁白、字幕与备注，适合视频分镜与镜头脚本",
+  "groupId": "video",
+  "sortOrder": 59,
+  "enabled": true,
+  "dataContract": {
+    "fieldSchema": [
+      {
+        "key": "title",
+        "type": "string",
+        "label": "分镜标题",
+        "hint": "如：开场 15 秒分镜（可留空）",
+        "maxLength": 120,
+        "searchable": true
+      },
+      {
+        "key": "duration",
+        "type": "string",
+        "label": "总时长",
+        "hint": "如：3 分 12 秒 / 00:15",
+        "maxLength": 40
+      },
+      {
+        "key": "ratio",
+        "type": "string",
+        "label": "画幅",
+        "hint": "如：16:9 / 9:16",
+        "maxLength": 20
+      },
+      {
+        "key": "shots",
+        "type": "array",
+        "itemType": "object",
+        "label": "镜头列表",
+        "hint": "每个镜头一项：镜号 / 时间 / 场景 / 画面 / 旁白 / 字幕 / 备注",
+        "required": true,
+        "searchable": true,
+        "maxItems": 30,
+        "fields": [
+          {
+            "key": "no",
+            "label": "镜号",
+            "type": "string",
+            "maxLength": 12
+          },
+          {
+            "key": "time",
+            "label": "时间",
+            "type": "string",
+            "maxLength": 30
+          },
+          {
+            "key": "scene",
+            "label": "场景",
+            "type": "string",
+            "maxLength": 60,
+            "searchable": true
+          },
+          {
+            "key": "visual",
+            "label": "画面",
+            "type": "text",
+            "multiline": true,
+            "maxLength": 2000,
+            "searchable": true
+          },
+          {
+            "key": "narration",
+            "label": "旁白",
+            "type": "text",
+            "multiline": true,
+            "maxLength": 2000,
+            "searchable": true
+          },
+          {
+            "key": "onscreen",
+            "label": "字幕 / 花字",
+            "type": "string",
+            "maxLength": 200,
+            "searchable": true
+          },
+          {
+            "key": "note",
+            "label": "备注",
+            "type": "text",
+            "multiline": true,
+            "maxLength": 500
+          }
+        ]
+      },
+      {
+        "key": "note",
+        "type": "text",
+        "label": "补充说明",
+        "maxLength": 1000
+      }
+    ],
+    "fileSlots": [],
+    "specPrompt": "分镜脚本积木用 shots 保存逐镜脚本：no（镜号）/ time（时间或时间段）/ scene（场景）/ visual（画面描述，可写动画与构图）/ narration（旁白）/ onscreen（屏幕字幕或花字）/ note（备注）；适合视频分镜、开场钩子设计、镜头节奏规划。",
+    "sampleValues": {
+      "title": "开场 5 秒钩子分镜",
+      "duration": "00:15",
+      "ratio": "16:9",
+      "shots": [
+        {
+          "no": "01",
+          "time": "00:00–00:05",
+          "scene": "黑底亮字",
+          "visual": "纯黑背景，白色大字逐字弹出「爆款视频是怎么做的？」，背景有一条由代码绘制的橙色时间线快速推进。",
+          "narration": "为什么别人用同一个模型，做出来的视频却能条条爆？",
+          "onscreen": "爆款视频是怎么做的？",
+          "note": "前 5 秒必须给最强视觉冲击或反转，先留住人"
+        },
+        {
+          "no": "02",
+          "time": "00:05–00:10",
+          "scene": "网页代码界面",
+          "visual": "浏览器窗口分屏：左侧是代码编辑器，右侧实时渲染出画面，镜头缓慢推近。",
+          "narration": "答案可能和你想的不一样：他们的视频，每一帧都是代码。",
+          "onscreen": "每一帧，都是代码",
+          "note": "抛出反常识结论，承接开头的疑问"
+        },
+        {
+          "no": "03",
+          "time": "00:10–00:15",
+          "scene": "流程全景",
+          "visual": "七张卡片依次亮起，组成一条从选题到成片的流水线，最后收束成播放按钮。",
+          "narration": "今天把这条从选题到成片的全流程，一次讲清楚。",
+          "onscreen": "7 步全流程",
+          "note": "给出本期承诺，结尾问题要在这里闭环"
+        }
+      ],
+      "note": "每个镜头只承担一个信息点；画面、旁白、字幕说的是同一件事。"
+    }
+  }
+}

@@ -51,7 +51,7 @@ export interface CollectionDraft {
   coverType: string;
   /** 封面显示位置（CSS `object-position`；仅图片型封面生效） */
   coverPosition: string;
-  /** 集合说明（纯文字；沿用 docMd 字段存储，不做 Markdown 渲染） */
+  /** 集合说明（Markdown 原文，存 docMd；预览用 markdown-block 的 MarkdownView 渲染） */
   docMd: string;
 }
 

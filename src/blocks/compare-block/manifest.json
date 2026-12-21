@@ -1,0 +1,124 @@
+{
+  "version": 1,
+  "protocol": 1,
+  "code": "compare-block",
+  "name": "方案对比",
+  "description": "多方案对比表：2–3 列方案标题、逐行对比与结论说明，适合选型 / 优缺点对比",
+  "groupId": "dev",
+  "sortOrder": 53,
+  "enabled": true,
+  "dataContract": {
+    "fieldSchema": [
+      {
+        "key": "columns",
+        "type": "array",
+        "itemType": "object",
+        "label": "对比列（2–3 列）",
+        "hint": "每列：方案标题 / 补充说明",
+        "maxItems": 3,
+        "fields": [
+          {
+            "key": "title",
+            "label": "方案标题",
+            "type": "string",
+            "maxLength": 80
+          },
+          {
+            "key": "note",
+            "label": "补充说明",
+            "type": "string",
+            "maxLength": 160
+          }
+        ]
+      },
+      {
+        "key": "rows",
+        "type": "array",
+        "itemType": "object",
+        "label": "对比行",
+        "hint": "每行：维度名称 + 对应各列内容（cell1/cell2/cell3）",
+        "searchable": true,
+        "maxItems": 50,
+        "fields": [
+          {
+            "key": "label",
+            "label": "对比维度",
+            "type": "string",
+            "maxLength": 80,
+            "searchable": true
+          },
+          {
+            "key": "cell1",
+            "label": "第 1 列",
+            "type": "text",
+            "multiline": true,
+            "maxLength": 1000,
+            "searchable": true
+          },
+          {
+            "key": "cell2",
+            "label": "第 2 列",
+            "type": "text",
+            "multiline": true,
+            "maxLength": 1000,
+            "searchable": true
+          },
+          {
+            "key": "cell3",
+            "label": "第 3 列（可空）",
+            "type": "text",
+            "multiline": true,
+            "maxLength": 1000,
+            "searchable": true
+          }
+        ]
+      },
+      {
+        "key": "summary",
+        "type": "text",
+        "label": "结论 / 建议",
+        "hint": "选型建议或总结（可留空）",
+        "maxLength": 2000
+      }
+    ],
+    "fileSlots": [],
+    "specPrompt": "方案对比积木用 columns 描述 2–3 个方案（title / note）、rows 逐维度对比（label / cell1 / cell2 / cell3）、summary 写结论建议；第 N 列对应 cellN，未使用的列留空；适合不同实现方案、控件选型、性能/成本对比。",
+    "sampleValues": {
+      "columns": [
+        {
+          "title": "原生 CSS 动画",
+          "note": "轻量、零依赖"
+        },
+        {
+          "title": "Web Animations API",
+          "note": "可编程控制"
+        },
+        {
+          "title": "动画库",
+          "note": "功能全、体积大"
+        }
+      ],
+      "rows": [
+        {
+          "label": "体积成本",
+          "cell1": "0 KB",
+          "cell2": "浏览器原生，0 KB",
+          "cell3": "通常 10–40 KB"
+        },
+        {
+          "label": "控制能力",
+          "cell1": "适合声明式、简单状态切换",
+          "cell2": "可用 JS 暂停、回放、读取进度",
+          "cell3": "时间线、编排能力强"
+        },
+        {
+          "label": "适用场景",
+          "cell1": "hover / 开关 / 进度条",
+          "cell2": "需要动态参数或交互控制",
+          "cell3": "复杂序列、滚动编排"
+        }
+      ],
+      "summary": "优先 CSS 过渡；需要 JS 控制时用 Web Animations API；只有复杂时间线才引入动画库。"
+    }
+  }
+}

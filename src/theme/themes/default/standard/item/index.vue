@@ -47,6 +47,7 @@ const {
   editing,
   cancelEdit,
   startEdit,
+  openShare,
   /* 权限与预览模式：能力看权限码，归属看服务端下发的 owned */
   hasPermission,
   previewMode,
@@ -156,18 +157,27 @@ useOverlayKeys({ editing, cancelEdit });
         </nav>
       </div>
 
-      <div v-if="item && canEdit" class="detail__bar-actions">
+      <div v-if="item" class="detail__bar-actions">
         <button
-          class="btn btn--ghost detail__preview"
-          :class="{ 'is-on': previewMode }"
+          class="btn"
           type="button"
-          :title="previewMode ? '回到编辑视角' : '以访客视角查看'"
-          @click="togglePreviewMode"
+          title="导出 Markdown / JSON，或创建匿名只读分享链接"
+          @click="openShare"
         >
-          {{ previewMode ? '退出预览' : '预览' }}
+          分享
         </button>
-        <template v-if="!previewMode">
-          <button class="btn" :class="{ 'btn--primary': isPublic }" type="button" @click="startEdit">编辑资料</button>
+        <template v-if="canEdit">
+          <button
+            class="btn btn--ghost detail__preview"
+            :class="{ 'is-on': previewMode }"
+            type="button"
+            :title="previewMode ? '回到编辑视角' : '以访客视角查看'"
+            @click="togglePreviewMode"
+          >
+            {{ previewMode ? '退出预览' : '预览' }}
+          </button>
+          <template v-if="!previewMode">
+            <button class="btn" :class="{ 'btn--primary': isPublic }" type="button" @click="startEdit">编辑资料</button>
           <button
             class="btn detail__publish"
             :class="{ 'btn--primary': !isPublic }"
@@ -179,28 +189,29 @@ useOverlayKeys({ editing, cancelEdit });
           >
             {{ publishLabel }}
           </button>
-          <button
-            v-if="canDelete"
-            class="btn btn--ghost detail__danger"
-            type="button"
-            aria-label="删除条目"
-            title="删除条目"
-            @click="removeItem"
-          >
-            <svg
-              aria-hidden="true"
-              width="15"
-              height="15"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.9"
-              stroke-linecap="round"
-              stroke-linejoin="round"
+            <button
+              v-if="canDelete"
+              class="btn btn--ghost detail__danger"
+              type="button"
+              aria-label="删除条目"
+              title="删除条目"
+              @click="removeItem"
             >
-              <path v-for="(d, i) in TRASH_ICON_PATHS" :key="i" :d="d" />
-            </svg>
-          </button>
+              <svg
+                aria-hidden="true"
+                width="15"
+                height="15"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.9"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path v-for="(d, i) in TRASH_ICON_PATHS" :key="i" :d="d" />
+              </svg>
+            </button>
+          </template>
         </template>
       </div>
     </div>

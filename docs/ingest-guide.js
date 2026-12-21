@@ -45,6 +45,10 @@ function buildIngestGuide(options) {
   );
 
   push('## 2. 入库步骤', '');
+  push(
+    '> 令牌：账号中心「账号与安全」创建个人访问令牌时，**应用作用域选 `vault`**，按需勾选 `vault:item:read` / `vault:item:write` 等权限；默认 `admin` 作用域的令牌不能访问 vault。'
+  );
+  push('');
   push('1. **读模板列表**：`' + base + '/templates`，选一个贴切的模板，记下它的 `code` 和绑定的积木。');
   push('2. **读角色枚举**：`' + base + '/taxonomy`，拿到当前可用的文件 role 及写入契约。');
   push(

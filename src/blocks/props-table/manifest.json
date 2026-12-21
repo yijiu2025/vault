@@ -1,0 +1,119 @@
+{
+  "version": 1,
+  "protocol": 1,
+  "code": "props-table",
+  "name": "属性规格表",
+  "description": "属性 / 事件 / 插槽 / CSS 变量规格表：按分组展示、筛选、复制名称与说明",
+  "groupId": "dev",
+  "sortOrder": 46,
+  "enabled": true,
+  "dataContract": {
+    "fieldSchema": [
+      {
+        "key": "rows",
+        "type": "array",
+        "itemType": "object",
+        "label": "规格行",
+        "hint": "每行一项：分组 / 名称 / 类型 / 默认值 / 必填 / 说明；分组可用 props、events、slots、cssVar、method",
+        "required": true,
+        "searchable": true,
+        "maxItems": 100,
+        "fields": [
+          {
+            "key": "group",
+            "label": "分组",
+            "type": "string",
+            "maxLength": 40
+          },
+          {
+            "key": "name",
+            "label": "名称",
+            "type": "string",
+            "maxLength": 80,
+            "searchable": true
+          },
+          {
+            "key": "type",
+            "label": "类型",
+            "type": "string",
+            "maxLength": 80
+          },
+          {
+            "key": "default",
+            "label": "默认值",
+            "type": "string",
+            "maxLength": 120
+          },
+          {
+            "key": "required",
+            "label": "必填（是/否）",
+            "type": "string",
+            "maxLength": 8
+          },
+          {
+            "key": "description",
+            "label": "说明",
+            "type": "text",
+            "multiline": true,
+            "maxLength": 800,
+            "searchable": true
+          }
+        ]
+      }
+    ],
+    "fileSlots": [],
+    "specPrompt": "属性规格表积木用 rows 保存组件或接口的结构化规格（group / name / type / default / required / description）；group 用来区分 props / events / slots / cssVar / method；required 写「是」或「否」；适合组件属性、事件表、插槽表、API 参数、CSS 变量说明。",
+    "sampleValues": {
+      "rows": [
+        {
+          "group": "props",
+          "name": "modelValue",
+          "type": "string | number",
+          "default": "''",
+          "required": "是",
+          "description": "输入框内容（v-model）"
+        },
+        {
+          "group": "props",
+          "name": "placeholder",
+          "type": "string",
+          "default": "''",
+          "required": "否",
+          "description": "未输入时的占位文案"
+        },
+        {
+          "group": "props",
+          "name": "disabled",
+          "type": "boolean",
+          "default": "false",
+          "required": "否",
+          "description": "禁用状态"
+        },
+        {
+          "group": "events",
+          "name": "update:modelValue",
+          "type": "(value: string) => void",
+          "default": "—",
+          "required": "否",
+          "description": "内容变化时触发"
+        },
+        {
+          "group": "slots",
+          "name": "prefix",
+          "type": "slot",
+          "default": "—",
+          "required": "否",
+          "description": "输入框前置内容"
+        },
+        {
+          "group": "cssVar",
+          "name": "--field-height",
+          "type": "length",
+          "default": "36px",
+          "required": "否",
+          "description": "控件高度"
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "protocol": 1,
+  "code": "diff-block",
+  "name": "代码对比",
+  "description": "修改前后代码差异对比：统一 diff 行号、增删高亮、复制新版代码与说明",
+  "groupId": "dev",
+  "sortOrder": 55,
+  "enabled": true,
+  "dataContract": {
+    "fieldSchema": [
+      {
+        "key": "title",
+        "type": "string",
+        "label": "标题",
+        "hint": "如：修复表单重复提交",
+        "maxLength": 120,
+        "searchable": true
+      },
+      {
+        "key": "language",
+        "type": "string",
+        "label": "语言",
+        "hint": "如 js / ts / css / vue（仅展示标签）",
+        "maxLength": 24
+      },
+      {
+        "key": "beforeLabel",
+        "type": "string",
+        "label": "修改前标签",
+        "hint": "默认「修改前」",
+        "maxLength": 60
+      },
+      {
+        "key": "afterLabel",
+        "type": "string",
+        "label": "修改后标签",
+        "hint": "默认「修改后」",
+        "maxLength": 60
+      },
+      {
+        "key": "before",
+        "type": "text",
+        "label": "修改前代码",
+        "multiline": true,
+        "maxLength": 8000
+      },
+      {
+        "key": "after",
+        "type": "text",
+        "label": "修改后代码",
+        "multiline": true,
+        "maxLength": 8000
+      },
+      {
+        "key": "note",
+        "type": "text",
+        "label": "说明",
+        "hint": "为什么这样改 / 注意点",
+        "multiline": true,
+        "maxLength": 2000,
+        "searchable": true
+      }
+    ],
+    "fileSlots": [],
+    "specPrompt": "代码对比积木保存一次修改前后的代码差异：title 标题、language 语言、before/after 修改前后完整代码（不要只贴差异片段）、beforeLabel/afterLabel 可选标签、note 说明改动原因；适合避坑、修复、迁移、重构说明。",
+    "sampleValues": {
+      "title": "表单提交增加防重复提交",
+      "language": "js",
+      "beforeLabel": "修改前",
+      "afterLabel": "修改后",
+      "before": "async function submit() {\n  const res = await createItem(values);\n  router.push(`/item/${res.publicId}`);\n}",
+      "after": "let submitting = false;\nasync function submit() {\n  if (submitting) return;\n  submitting = true;\n  try {\n    const res = await createItem(values);\n    router.push(`/item/${res.publicId}`);\n  } finally {\n    submitting = false;\n  }\n}",
+      "note": "按钮禁用态之外再加提交中标记，避免网络较慢时重复创建条目；finally 保证异常后恢复可提交。"
+    }
+  }
+}

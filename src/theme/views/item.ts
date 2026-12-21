@@ -157,7 +157,11 @@ export interface ItemViewContext {
    * 失败走页面提示栈，由容器写 `error`。
    */
   aiPromptLoading: Ref<boolean>;
-  copyAiPrompt: () => Promise<void>;
+  /** 复制资源 AI 提示词；公开分享页等只读上下文可不提供（内容头隐藏该按钮） */
+  copyAiPrompt?: () => Promise<void>;
+
+  /** 打开分享弹窗（导出 Markdown / JSON + 管理匿名只读分享链接） */
+  openShare: () => void;
 
   /* ── 改元数据（弹窗表单，不跳页） ────────────────────────────────────── */
 

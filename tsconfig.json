@@ -31,7 +31,10 @@
     "src/**/*.ts",
     "src/**/*.d.ts",
     "src/**/*.vue",
+    "console/**/*.ts",
+    "console/**/*.vue",
     "vite.config.ts",
+    "vite.console.config.ts",
     "env.d.ts",
     "packages/challenge-client/src/**/*.ts",
     "packages/challenge-client/src/**/*.vue"

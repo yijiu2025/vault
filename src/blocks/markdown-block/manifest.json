@@ -1,0 +1,74 @@
+{
+  "version": 1,
+  "protocol": 1,
+  "code": "markdown-block",
+  "name": "Markdown 文档",
+  "description": "安全渲染 Markdown 文档：多文档切换、.md 上传 / 拖拽导入、全屏编辑、目录、代码高亮与复制",
+  "groupId": "doc",
+  "sortOrder": 40,
+  "enabled": true,
+  "dataContract": {
+    "fieldSchema": [
+      {
+        "key": "documents",
+        "type": "array",
+        "itemType": "object",
+        "label": "Markdown 文档",
+        "hint": "支持多篇文档切换、上传 / 拖拽 .md 文件；每篇正文 ≤20000 字",
+        "required": true,
+        "searchable": true,
+        "maxItems": 20,
+        "fields": [
+          {
+            "key": "title",
+            "label": "文档名",
+            "type": "string",
+            "maxLength": 120
+          },
+          {
+            "key": "content",
+            "label": "内容",
+            "type": "markdown",
+            "multiline": true,
+            "maxLength": 20000
+          }
+        ]
+      },
+      {
+        "key": "toc",
+        "type": "boolean",
+        "label": "显示目录",
+        "hint": "自动提取 h2–h4 标题显示目录"
+      }
+    ],
+    "fileSlots": [
+      {
+        "slot": "docs",
+        "role": "markdown-doc",
+        "label": "Markdown 文档",
+        "mimes": [
+          "text/*",
+          "application/json"
+        ],
+        "accept": ".md,.markdown",
+        "multiple": true,
+        "required": false,
+        "allowCustomRoles": false
+      }
+    ],
+    "specPrompt": "Markdown 文档积木在 documents 字段存放多篇文档（每项 { title, content }，content 为 Markdown 原文）；toc 控制是否显示目录。编辑器上传 / 拖拽的 .md 原文件会同时以 role=markdown-doc 存入条目文件（文件积木可展示与下载）。适合说明文档、教程、API 文档、更新日志。使用标准 Markdown 语法：标题、段落、列表（支持嵌套与任务列表）、表格、代码块、引用、链接与图片；不要写原始 HTML（会被转义显示），不要引用本地文件路径。",
+    "sampleValues": {
+      "documents": [
+        {
+          "title": "快速开始",
+          "content": "# 快速开始\n\n这是一段 **Markdown** 文档示例，展示常用语法与排版效果。\n\n## 特性\n\n- 支持多篇文档标签切换\n- 行内 `code`、**粗体**、*斜体* 与 ~~删除线~~\n- 嵌套列表与任务列表\n  - [x] 标题锚点与目录\n  - [ ] 上传 / 拖拽 .md 文件\n\n> 提示：代码块右上角可以切换行号、换行、折叠与复制。\n\n### 链接与引用\n\n访问 [Vue 文档](https://vuejs.org \"Vue\") 了解更多。\n\n[引用式链接][ref]\n\n[ref]: https://example.com \"示例\"\n\n---\n\n外部自动链接：<https://example.com> 与 https://example.org/path?q=1 。"
+        },
+        {
+          "title": "代码与表格",
+          "content": "## 代码块\n\n```js\nfunction hello(name) {\n  const message = `Hello, ${name}!`;\n  return message;\n}\n```\n\n```html\n<div class=\"card\" data-id=\"1\">Hello</div>\n```\n\n## 表格\n\n| 语法 | 说明 | 对齐 |\n| :--- | :---: | ---: |\n| `**粗体**` | 强调文本 | 中 |\n| `[链接](https://example.com)` | 外链新窗口打开 | 右 |\n| `a\\|b` | 转义竖线 | 左 |\n\n```\n未知语言只做安全转义，不猜测着色。\n```"
+        }
+      ],
+      "toc": true
+    }
+  }
+}

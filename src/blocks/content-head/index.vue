@@ -181,18 +181,20 @@ onBeforeUnmount(() => {
           <BlockIcon :name="copied ? 'check' : 'copy'" :size="13" />
           <span>{{ copied ? '已复制' : '复制' }}</span>
         </button>
-        <span class="ch__id-sep" aria-hidden="true">·</span>
-        <button
-          class="ch__copy"
-          type="button"
-          :disabled="aiPromptLoading"
-          aria-label="复制资源 AI 提示词（含资源 ID、获取方式与积木说明，可直接粘给任意 AI）"
-          title="复制资源 AI 提示词：粘给任意 AI，它就能自己取用这个资源"
-          @click="onCopyAiPrompt"
-        >
-          <BlockIcon :name="aiPromptLoading ? 'clock' : 'copy'" :size="13" />
-          <span>{{ aiPromptLoading ? '取词中…' : 'AI 提示词' }}</span>
-        </button>
+        <template v-if="ctx.copyAiPrompt">
+          <span class="ch__id-sep" aria-hidden="true">·</span>
+          <button
+            class="ch__copy"
+            type="button"
+            :disabled="aiPromptLoading"
+            aria-label="复制资源 AI 提示词（含资源 ID、获取方式与积木说明，可直接粘给任意 AI）"
+            title="复制资源 AI 提示词：粘给任意 AI，它就能自己取用这个资源"
+            @click="onCopyAiPrompt"
+          >
+            <BlockIcon :name="aiPromptLoading ? 'clock' : 'copy'" :size="13" />
+            <span>{{ aiPromptLoading ? '取词中…' : 'AI 提示词' }}</span>
+          </button>
+        </template>
       </div>
     </div>
 
@@ -456,10 +458,9 @@ onBeforeUnmount(() => {
   outline-offset: 1px;
 }
 
-/* ── 简介（两行截断 + 展开/收起） ─────────────────────────────────── */
+/* ── 简介（两行截断 + 展开/收起；全宽展示，不设 68ch 限宽） ───────── */
 .ch__desc {
   margin-top: 10px;
-  max-width: 68ch;
   min-width: 0;
 }
 

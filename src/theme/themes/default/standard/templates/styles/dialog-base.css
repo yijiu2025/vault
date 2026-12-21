@@ -42,7 +42,8 @@
 }
 
 .tpl-previewdialog {
-  width: min(900px, 100%);
+  /* 加宽（900 → 1080）：让积木在弹窗里也能进入最宽的「两栏」容器档（≥860） */
+  width: min(1080px, 100%);
   max-height: 88dvh;
 }
 
@@ -202,7 +203,8 @@
 }
 
 .tpl-previewdialog__body--vue > * {
-  max-width: 720px;
+  /* 卡片上限 720 → 960：积木可用宽 = 960 - 内边距 44 = 916 ≥ 860，能进入两栏最宽档 */
+  max-width: 960px;
   margin-inline: auto;
 }
 

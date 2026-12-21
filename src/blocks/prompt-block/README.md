@@ -1,36 +1,23 @@
-# 积木 `prompt-block`
+# prompt-block · 提示词积木
 
-## 目录结构
+展示作者填写的 AI 提示词，支持查看 / 复制 / 折叠；`PromptBox.vue` 同时被新建页的模板级 AI 提示词面板复用。
 
-```
-prompt-block/
-  manifest.json   # 清单：名称/分组 + 数据契约（dataContract）
-  index.vue       # Vue 展示组件（按目录自动发现，无需在 manifest 写路径）
-  README.md       # 本文件
-```
+## 文件
 
-## 当前预设：`blank`（空白）
+| 文件 | 职责 |
+| --- | --- |
+| `manifest.json` | 契约：`items` 数组字段（标题 / 内容 / 说明）+ 样例 |
+| `index.vue` | 展示组件：读取 `ctx.blockConfig('prompt-block')`，无有效条目显示「此内容为空」占位 |
+| `PromptBox.vue` | 提示词盒子（查看 / 复制 / 编辑三态 + 折叠，样式只走 `--mauth-*` 令牌） |
+| `README.md` | 本文件 |
 
-生成的初始 `dataContract`：
+## 数据契约
 
-```json
-{
-  "fieldSchema": [],
-  "fileSlots": [],
-  "specPrompt": "",
-  "sampleValues": {}
-}
-```
+`items`：`array(object)`，`maxItems: 20`，`searchable: false`；每项 `{ title, prompt, hint }`，`prompt` 为空则过滤。
+兼容 v1 老数据：`title / prompt / hint` 平铺在 `other` 顶层时归一为一项。
+没有任何有效 prompt 时展示虚线空态「此内容为空」+ 补充提示词说明（不再整块消失）。
 
-按实际业务修改 `dataContract` 即可（字段 type 闭集与 fileSlots 约束见 `vault/新积木开发指南.md`）。
+## 接入
 
-## 接入 / 安装步骤
-
-1. 在 `index.vue` 中实现展示界面，只用 `ctx` 提供的数据与 `--mauth-*` 主题令牌。
-2. 构建前端并重启后端：`npm run build:web` 会自动同步种子到 `src/app/vault/seed/blocks.seed.json`，启动时种子同步自动安装进 `vault_blocks`。
-3. 打开「模板管理 → 模板 → 编辑」，在「积木编排」里加入 `prompt-block`，保存后新条目即可填写与展示。
-
-## 说明
-
-- 前端 `vault/src/blocks/index.ts` 会自动发现 `src/blocks/*/manifest.json` 与 `index.vue`，无需手工注册。
-- 积木的增删改只改本目录与种子，不改数据库表结构；内置积木在「积木库」可停用/卸载/重新安装。
+1. 前端构建会自动同步种子；重启后端后 `seed-sync` 把积木写入 `vault_blocks`；
+2. 在「模板管理 → 模板 → 编辑 → 积木编排」加入 `prompt-block`，保存后即可在条目中填写 / 展示。

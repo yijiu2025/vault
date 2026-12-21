@@ -7,7 +7,8 @@
  *
  *   · UI 元数据 → `blocks/index.ts`（积木子目录自动发现，不落 DB）
  *   · 文件槽位 → 只由积木 fileSlots 展开成版式槽位，role 取 fileSlot 声明或槽名兜底
- *   · 数据字段 → 由积木 fieldSchema 展开成动态表单字段（markdown/text 也是普通文本字段）
+ *   · 数据字段 → 由积木 fieldSchema 展开成动态表单字段（markdown 映射为多行 text 兜底；
+ *     专用积木的 edit.vue 自己接管富编辑 / 预览）
  *
  * 反向 `fromTemplateView()` 把版式草稿压回新契约的 blocks 绑定，API 层直接提交。
  *
@@ -29,11 +30,10 @@ import type {
   VaultTemplateSlot
 } from '@/api/types';
 
-/** fieldSchema.type → 版式动态字段 type（json/file 收敛到 object；text 保留多行语义） */
+/** fieldSchema.type → 版式动态字段 type（json/file 收敛到 object；markdown 按多行文本兜底） */
 function fieldType(type: string): VaultTemplateMetaField['type'] {
   if (type === 'json' || type === 'file') return 'object';
-  if (type === 'markdown') return 'string';
-  if (type === 'text') return 'text';
+  if (type === 'markdown' || type === 'text') return 'text';
   const allowed: VaultTemplateMetaField['type'][] = [
     'string',
     'text',
@@ -96,6 +96,7 @@ export function deriveMetaFields(blocks: VaultTemplateBlock[] = []): VaultTempla
         values: f.values,
         // array 字段的结构化信息：itemType=object 时表单渲染为对象列表编辑器
         itemType: f.itemType,
+        maxLength: f.maxLength,
         maxItems: f.maxItems,
         fields: f.fields,
         placeholder: f.placeholder,

@@ -4,7 +4,7 @@
  *
  * 新建 / + 子集直接复用公用 `shared/CollectionCreateDialog.vue`（与新建页存放路径
  * 的「+ 新增」同一份模态框）；本组件保留改封面 / 改说明两个模式。
- * 改封面模式直接就是公用封面弹窗；改说明只编辑 docMd。
+ * 改封面模式直接就是公用封面弹窗；改说明用 MarkdownEditor 编辑 docMd。
  *
  * @author yijiu2025
  * @since 2026-12-17
@@ -15,6 +15,7 @@ import type { CollectionDraft, CollectionRow, CollectionsViewContext } from '@/t
 import { coverPayloadToFile, type CoverSavePayload } from '@/utils/cover-editor';
 import CoverDialog from '../../shared/CoverDialog.vue';
 import CollectionCreateDialog from '../../shared/CollectionCreateDialog.vue';
+import MarkdownEditor from '@/blocks/markdown-block/MarkdownEditor.vue';
 import type { CoverDialogTarget } from '../../shared/cover-dialog';
 /* ── 1. Props & Emits ────────────────────────────────────────────────── */
 
@@ -198,15 +199,15 @@ async function submitDoc(): Promise<void> {
         <div class="c-modal__body">
           <!-- 集合说明 -->
           <div class="c-field c-docedit">
-            <label class="c-label" for="cols-doc">集合说明</label>
-            <textarea
-              id="cols-doc"
+            <span class="c-label">集合说明（Markdown）</span>
+            <MarkdownEditor
               v-model="docDraft"
-              class="input c-docedit__area"
-              rows="8"
-              placeholder="写一段这个集合的说明、用法或备注…"
-            ></textarea>
-            <p class="c-hint">按原样保存和显示，不需要 Markdown 语法；上限 400KB。</p>
+              :max-length="400000"
+              :initial-height="300"
+              show-toc
+              placeholder="# 集合说明&#10;&#10;支持 Markdown 语法，可切换编辑 / 分栏预览 / 全屏编辑…"
+            />
+            <p class="c-hint">支持 Markdown 语法（预览 / 分栏 / 全屏编辑）；上限 400KB。</p>
           </div>
 
           <p v-if="formError || ctx.error.value" class="c-error">{{ formError || ctx.error.value }}</p>

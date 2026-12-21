@@ -7,6 +7,9 @@
  * 动态字段表单（`shared/MetaFieldsForm.vue`）——积木是编辑的唯一单位，
  * 不再有「⑤ 积木内容」与「⑥ 积木字段」的双轨拆分。
  *
+ * 字段值 / 写回同时注入 edit.vue 的 ctx（`fieldValues` / `updateField`），
+ * 让需要自定义字段编辑器的积木（如 Markdown 的编辑/预览）也能直接读写自己的字段。
+ *
  * 新建页与条目编辑弹窗共用这一份，模板引用积木增减时区块自动跟着增减。
  *
  * @author yijiu2025
@@ -27,6 +30,13 @@ const props = defineProps<{
   /** 写回一个动态字段 */
   update: (key: string, value: unknown) => void;
 }>();
+
+/** 注入了当前字段值与写回函数的编辑上下文（edit.vue 可读写 fieldSchema 字段） */
+const editCtx = computed<BlockEditContext>(() => ({
+  ...props.ctx,
+  fieldValues: props.values,
+  updateField: props.update
+}));
 
 /** 积木编辑组件缓存：按 code 懒加载一次异步组件定义 */
 const cache = new Map<string, ReturnType<typeof defineAsyncComponent>>();
@@ -72,7 +82,7 @@ function usesFieldForm(entry: { group: BlockGroup; component: unknown }): boolea
         <span v-if="entry.group.desc" class="be__group-desc">{{ entry.group.desc }}</span>
         <em v-if="!entry.group.enabled">已停用</em>
       </div>
-      <component :is="entry.component" v-if="entry.component" :ctx="ctx" :group="entry.group" />
+      <component :is="entry.component" v-if="entry.component" :ctx="editCtx" :group="entry.group" />
       <!-- 无 edit.vue 的积木：块内渲染自己的 fieldSchema 表单（字段归属清晰、占满块宽） -->
       <MetaFieldsForm v-else-if="usesFieldForm(entry)" :fields="entry.group.fields" :values="values" :update="update" />
     </div>

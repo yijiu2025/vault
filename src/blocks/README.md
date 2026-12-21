@@ -6,11 +6,28 @@
 <code>/
   manifest.json   # 清单：名称/分组 + dataContract 数据契约
   index.vue       # Vue 展示组件（props.ctx 读取条目上下文，--mauth-* 主题令牌）
-  edit.vue        # 可选：新建页编辑 / 上传组件（props.ctx 为 CreateViewContext，props.group 为当前积木分组）
+  edit.vue        # 可选：新建页编辑 / 上传组件（props.ctx 为 BlockEditContext，props.group 为当前积木分组）
+  *.ts / *.vue    # 积木私有辅助模块（派生引擎 / 渲染器 / 子组件），只被本目录引用时放这里
   README.md       # 积木说明与单独安装/使用说明
 ```
 
+> 积木私有逻辑一律收进本目录（如 `layout-structure/layout.ts`、`markdown-block/MarkdownView.vue`），不散落到 `src/utils` 或主题共享层；跨积木共用组件（如 `components/ImageLightbox.vue`）才放公共层。
+
 `manifest.json` 只需业务字段（`code/name/description/groupId/version/protocol/sortOrder/enabled/dataContract`）；
+
+### 分组（`groupId`）
+
+积木库与模板编辑器的「添加积木」都按分组展示并支持搜索，内置积木分组如下：
+
+| groupId | 名称 | 内置积木 |
+| --- | --- | --- |
+| `content` | 内容基础 | content-head、prompt-block |
+| `media` | 媒体与文件 | media-block、file-block |
+| `layout` | 版式与视觉 | layout-structure、design-tokens、motion-block |
+| `doc` | 文档与说明 | markdown-block、steps-block、faq-block、changelog-block、links-block |
+| `dev` | 开发与规范 | code-block、props-table、compare-block、diff-block、checklist-block |
+| `video` | 视频创作 | workflow-block、crew-block、storyboard-block、scorecard-block、principles-block |
+| `other` | 其他 | 自定义积木默认兜底 |
 `index.vue` / `edit.vue` 按目录自动发现；manifest 无需写 `ui` / `renderer` / `editor` / `display` 等旧 UI 兜底字段，注册表只用 `blocks/index.ts` 的 `FALLBACK` 兜底元数据。
 
 > 完整开发指南见 [`vault/新积木开发指南.md`](../../../新积木开发指南.md)。
@@ -29,7 +46,7 @@
 2. **补契约与界面**：
    - 在 `manifest.json` 的 `dataContract` 里填写 `fieldSchema`（结构化字段）、`fileSlots`（文件上传槽位，含 `role` 与 `mimes` 白名单）、`specPrompt`、`sampleValues`；
    - 在 `index.vue` 里用 `ctx` 渲染条目内容（不请求接口、不判身份；权限按钮用 `ctx.item.value?.permissions?.owned && ctx.hasPermission('vault:item:write' | 'vault:item:delete')` 组合显隐）；
-   - 需要新建页 / 详情编辑填写或上传的积木，补一个 `edit.vue`：由 `BlockEditors.vue` 按模板绑定积木顺序加载，接收 `{ ctx: BlockEditContext, group: BlockGroup }`，槽位动作走 `ctx.setSlotRole` / `ctx.roleError` / `ctx.pickFiles` / `ctx.removeFile`（参考 `blocks/file-block/edit.vue`）。
+   - 需要新建页 / 详情编辑填写或上传的积木，补一个 `edit.vue`：由 `BlockEditors.vue` 按模板绑定积木顺序加载，接收 `{ ctx: BlockEditContext, group: BlockGroup }`，槽位动作走 `ctx.setSlotRole` / `ctx.roleError` / `ctx.pickFiles` / `ctx.removeFile`（参考 `blocks/file-block/edit.vue`）；自定义字段编辑器可读写 `ctx.fieldValues` / `ctx.updateField(key, value)`（参考 `blocks/markdown-block/edit.vue`）。
 3. **同步种子**（一般不需要手动跑）：
    ```bash
    npm run build:web          # 会自动先执行 blocks:sync

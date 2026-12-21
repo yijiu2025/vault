@@ -40,6 +40,7 @@ import { useItemDisplay } from '@/utils/useItemDisplay';
 import { useItemFileActions } from '@/composables/useItemFileActions';
 import { blockOther } from '@/utils/item-blocks';
 import { sameFile, slotIsMultiple } from '@/utils/item-create-slot';
+import ItemShareDialog from '@/components/ItemShareDialog.vue';
 import { describePickedFile, describeStoredFile, roleValidationMessage } from '@/utils/block-edit';
 import type { BlockEditContext, BlockEditFile, BlockEditSlot, BlockGroup } from '@/theme/views/block-edit';
 import type { ItemDraft, ItemExtraBlock, ItemViewContext } from '@/theme/views/item';
@@ -66,6 +67,16 @@ const loading = ref(true);
 const error = ref('');
 const publishing = ref(false);
 const publishError = ref('');
+
+/* ── 分享弹窗（导出 + 匿名只读链接） ─────────────────────────────────── */
+
+const sharing = ref(false);
+
+/** 打开分享弹窗（任何可读条目的查看者都能导出；分享链接仅可写者管理） */
+function openShare(): void {
+  if (!item.value) return;
+  sharing.value = true;
+}
 
 /* ── 改元数据 ────────────────────────────────────────────────────────── */
 
@@ -738,10 +749,20 @@ async function removeFile(key: string): Promise<void> {
   await doRemoveFile(role, index, file?.name || role);
 }
 
-/** 返回上一页（无历史时回库浏览） */
+/**
+ * 返回上一页（无应用内历史时替换回库浏览）
+ *
+ * 用 Vue Router 写在 history.state.back 的上一路由判断，不能用
+ * `window.history.length > 1`：浏览器历史包含跨站/新标签页入口，深链进来时
+ * length 也可能 >1，back() 会把用户带到应用外或空白页。无历史时用 replace，
+ * 避免再向历史追加一条记录。
+ */
 function goBack(): void {
-  if (window.history.length > 1) router.back();
-  else void router.push({ name: 'library' });
+  if (window.history.state?.back) {
+    router.back();
+    return;
+  }
+  void router.replace({ name: 'library' });
 }
 
 /** 回库浏览 */
@@ -788,6 +809,7 @@ const ctx: ItemViewContext = {
   copyIngestGuide: doCopyIngestGuide,
   aiPromptLoading,
   copyAiPrompt: doCopyAiPrompt,
+  openShare,
   removeItem: doRemove,
   reload: () => void load(),
   back: goBack,
@@ -835,4 +857,11 @@ watch(publicId, (next, prev) => {
 
 <template>
   <ThemeView page="item" :device="device" :ctx="ctx" scope="inherit" />
+  <ItemShareDialog
+    v-if="sharing && item"
+    :item="item"
+    :public-id="publicId"
+    :can-manage="canEdit"
+    @close="sharing = false"
+  />
 </template>

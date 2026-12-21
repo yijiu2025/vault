@@ -34,52 +34,48 @@ app_id='admin'  → requestAppId='admin' → 与 sid_admin 相等 → 通过
 而新登录不再写裸 `sid`。当时能用只是因为浏览器里还留着一份迁移期的旧 `sid`，
 换新用户 / 清 cookie 后立刻 401。
 
-#### `sid_vault` 从哪来 —— 换签端点
+#### `sid_vault` 从哪来 —— oauth21 独立登录
 
-新增 `src/api/admin/v1/apps.js` 的 `adminAppWebSession`：
+**已移除后台换签端点** `POST /api/admin/v1/apps/:appId/web/session`（`adminAppWebSession`）。
+应用前端不再从 `sid_admin` 换签，各应用会话严格独立：
 
 ```
-POST /api/admin/v1/apps/vault/web/session     requireLogin，只要登录即可，不要 admin 权限
-
-  → 查 listWebMounts() 找 console !== true 且 appId === 'vault' 的挂载点
-      没有 → 404 { reason: 'NO_WEB_ENTRY' }
-  → grantAppSession({ appId: 'vault', actor: request.state.user, request, reply })
-      · 同应用短路：actor.appId === 'vault' 时直接复用
-        （否则 createSession 的 kickByDeviceType 会把自己顶下线）
-      · checkAppAccess('vault', userId)：config.js 不声明 access ⇒ 任何登录用户都通过
-      · createSession({ appId: 'vault', rememberMe: false, reply }) ⇒ Set-Cookie: sid_vault
-  → 返回 { appId: 'vault', prefix: '/vault', url: '/vault/' }
+打开 /vault/（无 sid_vault）
+  → 请求 /api/vault/... 返回 401
+  → 前端跳本应用 /vault/login
+  → iframe 打开 oauth21 /auth/mini-login?appName=vault
+  → 登录/授权确认（oauth_client.skip_consent = false）→ session_token
+  → POST /api/auth/v1/bind-session → Set-Cookie: sid_vault
 ```
 
-⚠️ 该端点**不能**声明 `requirePermission`，也**不能**用 `getAppDetail()` 判应用是否存在：
-调用者是普通用户而不是管理员，用管理码收口会让「非管理员进自己的应用」被判 404。
-
-前端在 `vault/src/api/http.ts` 的响应拦截器里做**一次性**自愈：
-
-- 收到 401 且该请求还没试过换签 → 调一次换签端点 → 成功则原请求重放一次
-- ⚠️ **只换一次**（`_scopeTried` 标记）。`createSession` 会按设备类型踢掉旧会话，
-  连续换两次等于「自己把自己顶下线」，表现为刷新一下就掉线
-- 换签也失败 → `redirectToLogin()`
+不再有“收到 401 自动调后台换签”的路径：那会在每次 vault 会话过期时新建会话、
+踢掉旧浏览器会话并重复写 `APP_CONSOLE_SESSION_GRANTED` 审计，同时绕过 oauth21
+的授权确认流程。`POST /api/admin/v1/apps/:appId/console/session` 仍保留，只用于
+后台显式点击「进入控制台」时给同源 iframe 签发目标应用会话。
 
 **收益**：后台会话与 vault 会话物理隔离 —— vault 拿到 `sid_vault` 也读不到 `/api/admin/*`
-（那里只看 `sid_admin`），后台登出/改密也不连带踢掉 vault。
-**代价**：每会话多一次换签请求（有内存标记，不是每请求）。
+（那里只看 `sid_admin`），后台登出/改密也不连带踢掉 vault；登录/授权链路只有一条。
 
 `owner_app_id: 'vault'` 仍然要写：它只服务应用管理的「N 接口」统计
 （`guard-config.js:622` 的分组键，`owner_app_id` 优先），与上面的会话判定互不影响。
 
-#### API Token 走 `guard.js` 例外，不需要换签
+#### API Token：应用作用域（`app_id`）+ 具体权限（`permissions`）
 
-个人 Token 的 `appId` 被 `app/user/services/api-token-auth.js:33` **硬钉在 `admin`**
-（令牌在控制台创建，没有 `aud`），与 `requestAppId='vault'` 天然不等。
-`guard.js:468` 已按 `tokenType === 'api_token'` 放行：
+个人访问令牌带两个权限维度，认证时由 `api-token-auth.js` 装配：
 
-- Token 的 `appId` 是**权限命名空间**（决定 `loadUserPermissions` 过滤哪个域的权限码），不是受众
-- cookie 是**环境凭证**（浏览器自动带，有串用风险，必须校验归属）；
-  `Authorization: Bearer` 是**显式凭证**（调用方自己声明用哪个令牌，不存在串用）
-- JWT **不走**这个例外 —— 它的 `appId` 来自 `aud`，是真受众，必须校验
+- **`app_id`（应用作用域）**：只在已注册应用里取值（缺省 `admin`）。认证时按它加载权限命名空间；
+  auth 插件在 Bearer 认证之前就解析 `request.state.requestAppId`，guard 校验
+  `requestAppId === user.appId`（不匹配返回 403 `TOKEN_APP_SCOPE_MISMATCH`）。
+  共享系统（`/api/user/*`、`/api/auth/*` 等，`requestAppId=null`）不做作用域比对，
+  但会话管理 / 注销 / 第三方绑定 / 令牌管理这类账号敏感接口只允许交互式登录会话调用。
+- **`permissions`（具体权限白名单）**：`null` = 继承账号在该应用下的权限；数组 = 与账号当前权限实时取交集
+  （账号权限被撤 → 令牌同步缩权；不能授予账号没有或被 deny 的权限），并按生效权限过滤角色码，
+  防止 `superadmin` / `*_admin` 角色码绕过收窄。
+- `scopedCredential: true`：GLOBAL 角色的通配 `*` 收窄为 `${appId}:*`，不会变成跨应用万能钥匙。
+- JWT 的 `appId` 来自 `aud`，同样参与归属校验。
 
-所以 AI 用个人 Token 可以直接读写 vault。
+所以 AI 用个人 Token 时需选择应用作用域 `vault`（并按需勾选 `vault:item:read` / `vault:item:write` 等权限）；
+写仍受 `canWrite` / `creator_id` 约束。
 
 ### 0.2 不做 `vault_tokens` 表
 
@@ -90,9 +86,10 @@ POST /api/admin/v1/apps/vault/web/session     requireLogin，只要登录即可�
 
 ## 1. 权限判据：可见性分层 + 权限码（两层）
 
-`loadUserPermissions(userId, appId)` 严格按 `iam_role.app_id IN (appId,'GLOBAL')` 过滤
-（`permission-loader.js:131`）。个人 Token 的命名空间是 `admin`（`api-token-auth.js#TOKEN_PERMISSION_APP`），
-取不到 `vault:*` —— 但这是**数据面不挂读码**的理由，不是"不建权限码"的理由。
+`loadUserPermissions(userId, appId, { scopedCredential, permissionFilter })` 按
+`iam_role.app_id IN (appId,'GLOBAL')` 过滤（`permission-loader.js`）。个人 Token 传入令牌作用域对应的
+权限命名空间与 `permissionFilter`（见上节），`scopedCredential: true` 把 GLOBAL 的 `*` 收窄为 `${appId}:*`
+—— 这是**数据面不挂读码**的理由，不是"不建权限码"的理由。
 
 ### 两层判据（§11 服务商运营库）
 
@@ -101,7 +98,7 @@ POST /api/admin/v1/apps/vault/web/session     requireLogin，只要登录即可�
 | 数据面读（条目/文件/搜索/索引） | **可见性 + 会员角色**：`canRead(visibility, roles)`（public/vip_only/admin_only 三档） | 读不能挂码，否则 AI / Token 通道整体 403 |
 | 数据面写（条目 / 文件，含上传） | **权限码 + 创作者复核**：`canWrite` → `vault:item:write` 且 `creator_id === viewerId`（管理员放行） | 路由不挂码保 Token 通道，判据在 service 层复核 |
 | 数据面删（条目 / 文件） | **权限码 + 创作者复核**：`canDelete` → `vault:item:delete` 且 `creator_id === viewerId`（管理员放行；无 `creator_id` 的资产仅管理员可删） | 写删分码；判据在 service 层 `loadDeletable` |
-| 管理面（模板/积木/集合写、配置） | **权限码**：`vault:template:write` / `vault:collection:write` / `vault:admin:config` | 管理员操作本就不该走 Token 通道，Token 403 是期望行为 |
+| 管理面（模板/积木/集合写、配置） | **权限码**：`vault:template:write` / `vault:collection:write` / `vault:admin:config` | 令牌按所属账号在该应用下的权限 + 令牌 `permissions` 白名单判定：账号有且令牌声明了对应权限码才可通过，否则 403 |
 
 权限码按 notice 范式建在 `permission/index.js`（`createPermissionRegistry('vault', ...)`），
 loader 自动加载、import 期自动注册，`GET /admin/iam/v1/actions/dictionary` 可取全量字典。

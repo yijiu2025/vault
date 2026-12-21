@@ -1,0 +1,215 @@
+{
+  "code": "layout-structure",
+  "name": "结构图",
+  "description": "响应式版式结构：按屏幕宽窄展示多套动态排布（ASCII Grid Areas），支持宽度滑杆预览、断点切换与区域说明",
+  "groupId": "layout",
+  "version": 2,
+  "protocol": 1,
+  "sortOrder": 30,
+  "enabled": true,
+  "dataContract": {
+    "fieldSchema": [
+      {
+        "key": "title",
+        "label": "标题",
+        "type": "string",
+        "maxLength": 80,
+        "hint": "如：响应式三栏概览页"
+      },
+      {
+        "key": "ratio",
+        "label": "画布比例",
+        "type": "string",
+        "maxLength": 16,
+        "hint": "宽:高，如 16:10 / 4:3 / 1:1；手机断点会自动改为竖向预览"
+      },
+      {
+        "key": "breakpoints",
+        "label": "断点布局",
+        "type": "array",
+        "itemType": "object",
+        "required": true,
+        "searchable": true,
+        "maxItems": 8,
+        "hint": "每个断点一项：id / 名称 / 最小宽度 / 最大宽度 / 模拟宽度 / 列数 / areas 网格 / 说明",
+        "fields": [
+          {
+            "key": "id",
+            "label": "标识（desktop / tablet / mobile）",
+            "type": "string",
+            "maxLength": 24
+          },
+          {
+            "key": "label",
+            "label": "断点名称",
+            "type": "string",
+            "maxLength": 40,
+            "searchable": true
+          },
+          {
+            "key": "minWidth",
+            "label": "最小宽度 px（数字）",
+            "type": "string",
+            "maxLength": 8
+          },
+          {
+            "key": "maxWidth",
+            "label": "最大宽度 px（可空）",
+            "type": "string",
+            "maxLength": 8
+          },
+          {
+            "key": "simWidth",
+            "label": "模拟视口宽度 px",
+            "type": "string",
+            "maxLength": 8
+          },
+          {
+            "key": "columns",
+            "label": "列数（可空，按 areas 最长行推断）",
+            "type": "string",
+            "maxLength": 4
+          },
+          {
+            "key": "areas",
+            "label": "布局网格（每行一层，空格分列，. 留空）",
+            "type": "text",
+            "multiline": true,
+            "maxLength": 2000
+          },
+          {
+            "key": "note",
+            "label": "断点说明",
+            "type": "text",
+            "multiline": true,
+            "maxLength": 600,
+            "searchable": true
+          }
+        ]
+      },
+      {
+        "key": "regions",
+        "label": "区域说明",
+        "type": "array",
+        "itemType": "object",
+        "searchable": true,
+        "maxItems": 40,
+        "hint": "id 与 areas 中的名字对应；kind 可选 hero / aside / bar / card / aux",
+        "fields": [
+          {
+            "key": "id",
+            "label": "区域 id",
+            "type": "string",
+            "maxLength": 24
+          },
+          {
+            "key": "label",
+            "label": "区域名称",
+            "type": "string",
+            "maxLength": 60,
+            "searchable": true
+          },
+          {
+            "key": "kind",
+            "label": "类型（hero/aside/bar/card/aux）",
+            "type": "string",
+            "maxLength": 16
+          },
+          {
+            "key": "note",
+            "label": "区域说明",
+            "type": "text",
+            "multiline": true,
+            "maxLength": 300,
+            "searchable": true
+          }
+        ]
+      },
+      {
+        "key": "tech",
+        "label": "技术栈",
+        "type": "array",
+        "itemType": "string",
+        "maxItems": 12,
+        "hint": "逗号分隔，如：CSS Grid, Container Queries, clamp()"
+      },
+      {
+        "key": "useCase",
+        "label": "适用场景",
+        "type": "string",
+        "maxLength": 300,
+        "hint": "何时使用这套版式"
+      }
+    ],
+    "fileSlots": [],
+    "specPrompt": "结构图积木描述一套可随屏幕宽度变化的响应式版式，全部为结构化字段、不涉及文件。title 写标题；ratio 写画布宽高比（如 16:10）。breakpoints 写各宽度断点，每个断点一项：id（英文标识 desktop/tablet/mobile）、label（中文名）、minWidth/maxWidth（像素数字，maxWidth 可空表示向上无上限）、simWidth（模拟视口宽度，如 1280/820/390）、columns（列数，可空由 areas 推断）、areas（ASCII 布局网格：每行代表一层，空格或 | 分列，名称用英文字母/下划线/短横线，`.` 表示留空；例如桌面端三列写 `top top top` / `main main side` / `main main side` / `bottom bottom bottom`，手机端单列写 `top` / `main` / `side` / `bottom`）、note（该宽度下的排布变化说明）。regions 写区域说明，id 与 areas 中的名字一致，label 写中文名，kind 取 hero（主区）/ aside（侧栏）/ bar（通栏）/ card（卡片）/ aux（辅助），note 写用途。tech 写技术栈，useCase 写适用场景。",
+    "sampleValues": {
+      "title": "响应式三栏概览页",
+      "ratio": "16:10",
+      "breakpoints": [
+        {
+          "id": "desktop",
+          "label": "桌面端",
+          "minWidth": "1024",
+          "maxWidth": "",
+          "simWidth": "1280",
+          "columns": "3",
+          "areas": "top top top\nmain main side\nmain main side\nbottom bottom bottom",
+          "note": "三列布局：顶栏与底栏通栏；主卡占 2/3 宽度并与右侧栏并排，突出核心内容。"
+        },
+        {
+          "id": "tablet",
+          "label": "平板",
+          "minWidth": "640",
+          "maxWidth": "1023",
+          "simWidth": "820",
+          "columns": "2",
+          "areas": "top top\nmain main\nside side\nbottom bottom",
+          "note": "两列纵向：主卡与侧栏各占整行，按主次顺序向下堆叠，保留通栏顶栏与底栏。"
+        },
+        {
+          "id": "mobile",
+          "label": "手机",
+          "minWidth": "0",
+          "maxWidth": "639",
+          "simWidth": "390",
+          "columns": "1",
+          "areas": "top\nmain\nside\nbottom",
+          "note": "单列堆叠：所有区域按重要性纵向排列，减少横向滚动。"
+        }
+      ],
+      "regions": [
+        {
+          "id": "top",
+          "label": "顶栏",
+          "kind": "bar",
+          "note": "品牌、页面标题与全局操作"
+        },
+        {
+          "id": "main",
+          "label": "主卡",
+          "kind": "hero",
+          "note": "核心指标 / 主内容区，桌面端占 2/3 宽"
+        },
+        {
+          "id": "side",
+          "label": "侧栏",
+          "kind": "aside",
+          "note": "辅助信息、筛选项或快捷操作"
+        },
+        {
+          "id": "bottom",
+          "label": "底部栏",
+          "kind": "bar",
+          "note": "通栏信息 / 次要操作"
+        }
+      ],
+      "tech": [
+        "CSS Grid",
+        "Container Queries",
+        "clamp()"
+      ],
+      "useCase": "后台概览、数据看板类页面：桌面强调主内容与侧栏并排，平板与手机按优先级纵向堆叠。"
+    }
+  }
+}

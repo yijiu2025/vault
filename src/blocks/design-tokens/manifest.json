@@ -1,0 +1,288 @@
+{
+  "version": 1,
+  "protocol": 1,
+  "code": "design-tokens",
+  "name": "设计令牌",
+  "description": "颜色 / 字体 / 间距 / 圆角 / 阴影设计令牌：色块预览、点击复制，适合主题与 UI 资源",
+  "groupId": "layout",
+  "sortOrder": 47,
+  "enabled": true,
+  "dataContract": {
+    "fieldSchema": [
+      {
+        "key": "colors",
+        "type": "array",
+        "itemType": "object",
+        "label": "颜色",
+        "hint": "每项：名称 / 色值（#hex、rgb、hsl）/ 用途 / 备注",
+        "searchable": true,
+        "maxItems": 40,
+        "fields": [
+          {
+            "key": "name",
+            "label": "名称",
+            "type": "string",
+            "maxLength": 60,
+            "searchable": true
+          },
+          {
+            "key": "value",
+            "label": "色值",
+            "type": "string",
+            "maxLength": 40
+          },
+          {
+            "key": "role",
+            "label": "用途",
+            "type": "string",
+            "maxLength": 80
+          },
+          {
+            "key": "note",
+            "label": "备注",
+            "type": "string",
+            "maxLength": 160
+          }
+        ]
+      },
+      {
+        "key": "typography",
+        "type": "array",
+        "itemType": "object",
+        "label": "字体层级",
+        "searchable": true,
+        "maxItems": 20,
+        "fields": [
+          {
+            "key": "name",
+            "label": "名称",
+            "type": "string",
+            "maxLength": 60,
+            "searchable": true
+          },
+          {
+            "key": "size",
+            "label": "字号",
+            "type": "string",
+            "maxLength": 24
+          },
+          {
+            "key": "weight",
+            "label": "字重",
+            "type": "string",
+            "maxLength": 16
+          },
+          {
+            "key": "lineHeight",
+            "label": "行高",
+            "type": "string",
+            "maxLength": 16
+          },
+          {
+            "key": "note",
+            "label": "备注",
+            "type": "string",
+            "maxLength": 160
+          }
+        ]
+      },
+      {
+        "key": "spacing",
+        "type": "array",
+        "itemType": "object",
+        "label": "间距",
+        "maxItems": 20,
+        "fields": [
+          {
+            "key": "name",
+            "label": "名称",
+            "type": "string",
+            "maxLength": 60
+          },
+          {
+            "key": "value",
+            "label": "值",
+            "type": "string",
+            "maxLength": 24
+          },
+          {
+            "key": "note",
+            "label": "用途",
+            "type": "string",
+            "maxLength": 120
+          }
+        ]
+      },
+      {
+        "key": "radii",
+        "type": "array",
+        "itemType": "object",
+        "label": "圆角",
+        "maxItems": 20,
+        "fields": [
+          {
+            "key": "name",
+            "label": "名称",
+            "type": "string",
+            "maxLength": 60
+          },
+          {
+            "key": "value",
+            "label": "值",
+            "type": "string",
+            "maxLength": 24
+          }
+        ]
+      },
+      {
+        "key": "shadows",
+        "type": "array",
+        "itemType": "object",
+        "label": "阴影",
+        "maxItems": 20,
+        "fields": [
+          {
+            "key": "name",
+            "label": "名称",
+            "type": "string",
+            "maxLength": 60
+          },
+          {
+            "key": "value",
+            "label": "box-shadow",
+            "type": "text",
+            "multiline": true,
+            "maxLength": 300
+          }
+        ]
+      }
+    ],
+    "fileSlots": [],
+    "specPrompt": "设计令牌积木保存可复用的视觉变量：colors（name/value/role/note）、typography（name/size/weight/lineHeight/note）、spacing（name/value/note）、radii（name/value）、shadows（name/value 为 CSS box-shadow 字符串）。色值用 #hex / rgb() / hsl()，不要写外部图片或 url()。适合主题配色、表单样式、组件库规范。",
+    "sampleValues": {
+      "colors": [
+        {
+          "name": "primary",
+          "value": "#4f46e5",
+          "role": "主色 / 强调按钮",
+          "note": "hover 用 color-mix 12%"
+        },
+        {
+          "name": "success",
+          "value": "#16a34a",
+          "role": "成功 / 已完成",
+          "note": ""
+        },
+        {
+          "name": "warning",
+          "value": "#d97706",
+          "role": "警告 / 待确认",
+          "note": ""
+        },
+        {
+          "name": "danger",
+          "value": "#dc2626",
+          "role": "错误 / 删除",
+          "note": ""
+        },
+        {
+          "name": "surface",
+          "value": "#ffffff",
+          "role": "面板底色",
+          "note": ""
+        },
+        {
+          "name": "text-primary",
+          "value": "#17181c",
+          "role": "标题 / 正文",
+          "note": ""
+        }
+      ],
+      "typography": [
+        {
+          "name": "标题 H1",
+          "size": "24px",
+          "weight": "650",
+          "lineHeight": "1.35",
+          "note": "页面主标题"
+        },
+        {
+          "name": "标题 H2",
+          "size": "19px",
+          "weight": "650",
+          "lineHeight": "1.35",
+          "note": "区块标题"
+        },
+        {
+          "name": "正文",
+          "size": "14px",
+          "weight": "400",
+          "lineHeight": "1.7",
+          "note": "常规阅读"
+        },
+        {
+          "name": "辅助文字",
+          "size": "12px",
+          "weight": "400",
+          "lineHeight": "1.5",
+          "note": "说明 / 元信息"
+        }
+      ],
+      "spacing": [
+        {
+          "name": "xs",
+          "value": "4px",
+          "note": "图标与文字间隙"
+        },
+        {
+          "name": "sm",
+          "value": "8px",
+          "note": "控件内边距"
+        },
+        {
+          "name": "md",
+          "value": "12px",
+          "note": "卡片内边距"
+        },
+        {
+          "name": "lg",
+          "value": "16px",
+          "note": "区块间距"
+        },
+        {
+          "name": "xl",
+          "value": "24px",
+          "note": "大区块分隔"
+        }
+      ],
+      "radii": [
+        {
+          "name": "sm",
+          "value": "6px"
+        },
+        {
+          "name": "md",
+          "value": "9px"
+        },
+        {
+          "name": "lg",
+          "value": "12px"
+        },
+        {
+          "name": "full",
+          "value": "999px"
+        }
+      ],
+      "shadows": [
+        {
+          "name": "card",
+          "value": "0 1px 2px rgba(9, 12, 20, 0.06), 0 8px 24px -18px rgba(9, 12, 20, 0.2)"
+        },
+        {
+          "name": "popover",
+          "value": "0 12px 32px rgba(9, 12, 20, 0.16)"
+        }
+      ]
+    }
+  }
+}

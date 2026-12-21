@@ -91,6 +91,8 @@ const {
 
 type WorkbenchTab = 'templates' | 'blocks';
 const workbenchTab = ref<WorkbenchTab>('templates');
+/** 积木库搜索词（本地过滤，与模板服务端搜索词 keyword 分开） */
+const blockKeyword = ref('');
 
 /** 顶部统计：模板数、积木数、绑定关系数 */
 const statTemplates = computed(() => total.value || templates.value.length);
@@ -183,11 +185,13 @@ useDialogChrome({
         :stat-templates="statTemplates"
         :stat-blocks="statBlocks"
         :keyword="keyword"
+        :block-keyword="blockKeyword"
         :show-disabled="showDisabled"
         :show-disabled-blocks="showDisabledBlocks"
         :refreshing="activeRefreshing"
         @update:workbench-tab="val => (workbenchTab = val)"
         @update:keyword="val => (keyword = val)"
+        @update:block-keyword="val => (blockKeyword = val)"
         @update:show-disabled="val => (showDisabled = val)"
         @update:show-disabled-blocks="val => (showDisabledBlocks = val)"
         @refresh="refreshActive"
@@ -227,6 +231,7 @@ useDialogChrome({
         <BlockLibrary
           :blocks="blocks"
           :all-blocks="allBlocks"
+          :keyword="blockKeyword"
           :can-manage-blocks="canManageBlocks"
           :block-busy-code="blockBusyCode"
           @block-preview="openBlockPreview"

@@ -1,0 +1,123 @@
+{
+  "version": 1,
+  "protocol": 1,
+  "code": "principles-block",
+  "name": "原则铁律",
+  "description": "编号原则卡：标题、规则、原因、正例与反例，适合写作铁律、创作原则与方法论",
+  "groupId": "video",
+  "sortOrder": 61,
+  "enabled": true,
+  "dataContract": {
+    "fieldSchema": [
+      {
+        "key": "title",
+        "type": "string",
+        "label": "标题",
+        "hint": "如：写稿三铁律（可留空）",
+        "maxLength": 120,
+        "searchable": true
+      },
+      {
+        "key": "subtitle",
+        "type": "string",
+        "label": "副标题",
+        "maxLength": 200
+      },
+      {
+        "key": "principles",
+        "type": "array",
+        "itemType": "object",
+        "label": "原则列表",
+        "hint": "每条原则：编号 / 标题 / 规则 / 为什么 / 正例 / 反例",
+        "required": true,
+        "searchable": true,
+        "maxItems": 20,
+        "fields": [
+          {
+            "key": "no",
+            "label": "编号",
+            "type": "string",
+            "maxLength": 12
+          },
+          {
+            "key": "title",
+            "label": "原则标题",
+            "type": "string",
+            "maxLength": 60,
+            "searchable": true
+          },
+          {
+            "key": "rule",
+            "label": "规则",
+            "type": "text",
+            "multiline": true,
+            "maxLength": 1000,
+            "searchable": true
+          },
+          {
+            "key": "why",
+            "label": "为什么",
+            "type": "text",
+            "multiline": true,
+            "maxLength": 1000,
+            "searchable": true
+          },
+          {
+            "key": "example",
+            "label": "正例",
+            "type": "text",
+            "multiline": true,
+            "maxLength": 1000,
+            "searchable": true
+          },
+          {
+            "key": "antiPattern",
+            "label": "反例",
+            "type": "text",
+            "multiline": true,
+            "maxLength": 1000
+          }
+        ]
+      },
+      {
+        "key": "note",
+        "type": "text",
+        "label": "补充说明",
+        "maxLength": 1000
+      }
+    ],
+    "fileSlots": [],
+    "specPrompt": "原则铁律积木用 principles 保存一组编号原则：no（编号）/ title（原则标题）/ rule（规则本身）/ why（为什么成立）/ example（正例）/ antiPattern（反例）；适合写作铁律、创作原则、方法论、避坑清单。",
+    "sampleValues": {
+      "title": "写稿三铁律",
+      "subtitle": "高度、深度、广度，缺一条稿子就立不住",
+      "principles": [
+        {
+          "no": "01",
+          "title": "高度：写最终目标，不写下一步",
+          "rule": "先回答「观众看完能达成什么」，而不是把操作步骤罗列一遍。",
+          "why": "下一步只是路径，最终目标才是观众愿意花时间看下去的理由。",
+          "example": "「3 分钟学会用 AI 做出一条能直接发布的成片」——先给结果，再拆步骤。",
+          "antiPattern": "「第一步打开软件，第二步点击新建……」——只有动作，没有目的地。"
+        },
+        {
+          "no": "02",
+          "title": "深度：写专家怎么用，不写专家怎么说话",
+          "rule": "找一手论文、官方文档、数据库和一线工具的真实用法，学动作而不是学腔调。",
+          "why": "二手总结往往只剩结论；真正的深度来自专家在什么场景下用了什么工具、怎么权衡。",
+          "example": "引用官方文档里的参数限制，并说明为什么在这个场景选它。",
+          "antiPattern": "模仿专家的语气词和专业术语，却说不清工具的实际用法。"
+        },
+        {
+          "no": "03",
+          "title": "广度：请多个专家视角，而不是一个声音",
+          "rule": "同一个选题让编剧、调查记者、心理学家分别给视角，再合并成稿。",
+          "why": "单一视角容易漏掉反例与真实读者关心的问题；多视角能互相校验。",
+          "example": "编剧给结构，调查记者给事实核查清单，心理学家给观众情绪曲线。",
+          "antiPattern": "只让一个模型一口气写完，再用另一个模型润色措辞。"
+        }
+      ],
+      "note": "铁律不是限制创意，而是保证内容「有人看、看得懂、记得住」。"
+    }
+  }
+}

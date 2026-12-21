@@ -15,7 +15,7 @@ file-block/
 
 ## 数据流
 
-- 文件清单来自条目详情 `ctx.item.value.files`（服务端实时查 `vault_files`），本积木不重复存文件。
+- 文件清单来自条目详情 `ctx.item.value.files`（服务端实时查 `vault_files`），本积木不重复存文件；其它积木上传的文件（如 `markdown-block` 的 `role=markdown-doc` `.md` 原文件）也会一并展示与下载，`.md/.markdown` 扩展名类型列固定显示 `Markdown`。
 - 下载用服务端生成的 `file.url`（同源带 Cookie）。
 - 删除调 `ctx.removeFile(role#index)`，服务端按 `canDelete`（`vault:item:delete` + 创建者本人，管理员放行）判权。
 - 删除按钮显隐 = `ctx.item.value?.permissions?.owned && ctx.hasPermission('vault:item:delete') && !ctx.previewMode.value`，前端只渲染、不判身份。

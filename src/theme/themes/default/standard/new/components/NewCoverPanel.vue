@@ -48,8 +48,11 @@ const targets = computed<CoverDialogTarget[]>(() => {
  *
  * `image` 类型不能转字符串暂存（会退回 dataUrl 绕路），把原始 File 挂到暂存上下文，
  * 提交时直接二进制上传。
+ * 🔴 `itemCoverType` 也必须写：ItemCreate.uploadCoverFile 以它为空直接跳过上传
+ *    （此前漏写导致新建页设的封面从未上传，建出的条目无封面）。
  */
 function onSave(payload: CoverSavePayload): void {
+  props.ctx.itemCoverType.value = payload.type;
   if (payload.type === 'image' && payload.value instanceof File) {
     props.ctx.itemCoverFile.value = payload.value;
     props.ctx.itemCover.value = '';
@@ -63,6 +66,7 @@ function onSave(payload: CoverSavePayload): void {
 
 /** 弹窗清除：清空封面暂存值并把显示位置归零 */
 function onClear(): void {
+  props.ctx.itemCoverType.value = '';
   props.ctx.itemCover.value = '';
   props.ctx.itemCoverFile.value = null;
   props.ctx.itemCoverPosition.value = '';

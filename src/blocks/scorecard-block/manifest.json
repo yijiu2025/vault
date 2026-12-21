@@ -1,0 +1,112 @@
+{
+  "version": 1,
+  "protocol": 1,
+  "code": "scorecard-block",
+  "name": "评审打分卡",
+  "description": "多维度评审打分：分数 / 满分 / 权重、进度条与总评，适合成片小样评审与方案打分",
+  "groupId": "video",
+  "sortOrder": 60,
+  "enabled": true,
+  "dataContract": {
+    "fieldSchema": [
+      {
+        "key": "title",
+        "type": "string",
+        "label": "评分卡标题",
+        "hint": "如：720P 小样评审打分（可留空）",
+        "maxLength": 120,
+        "searchable": true
+      },
+      {
+        "key": "verdict",
+        "type": "string",
+        "label": "结论",
+        "hint": "如：通过 / 打回重做",
+        "maxLength": 120,
+        "searchable": true
+      },
+      {
+        "key": "items",
+        "type": "array",
+        "itemType": "object",
+        "label": "评分维度",
+        "hint": "每项：维度 / 得分 / 满分 / 权重 / 评语",
+        "required": true,
+        "searchable": true,
+        "maxItems": 20,
+        "fields": [
+          {
+            "key": "dimension",
+            "label": "维度",
+            "type": "string",
+            "maxLength": 60,
+            "searchable": true
+          },
+          {
+            "key": "score",
+            "label": "得分",
+            "type": "string",
+            "maxLength": 20
+          },
+          {
+            "key": "fullScore",
+            "label": "满分",
+            "type": "string",
+            "maxLength": 20
+          },
+          {
+            "key": "weight",
+            "label": "权重",
+            "type": "string",
+            "maxLength": 20
+          },
+          {
+            "key": "comment",
+            "label": "评语",
+            "type": "text",
+            "multiline": true,
+            "maxLength": 1000,
+            "searchable": true
+          }
+        ]
+      },
+      {
+        "key": "summary",
+        "type": "text",
+        "label": "总评 / 下一步",
+        "hint": "总体判断与修改动作（可留空）",
+        "maxLength": 2000
+      }
+    ],
+    "fileSlots": [],
+    "specPrompt": "评审打分积木用 items 记录各维度得分：dimension（维度）/ score（得分）/ fullScore（满分）/ weight（权重）/ comment（评语），verdict 写结论，summary 写总评与下一步动作；适合成片小样评审、方案打分、上线前检查评分。",
+    "sampleValues": {
+      "title": "720P 小样评审打分",
+      "verdict": "打回重做：先修音轨再进高清",
+      "items": [
+        {
+          "dimension": "脚本",
+          "score": "8.6",
+          "fullScore": "10",
+          "weight": "40%",
+          "comment": "开头钩子够强，问题与答案首尾闭环；中段有一处信息密度偏高，可以再拆一个镜头。"
+        },
+        {
+          "dimension": "画面",
+          "score": "6.2",
+          "fullScore": "10",
+          "weight": "35%",
+          "comment": "整体配色统一，但第 4 镜转场略生硬，字幕与画面主体有遮挡。"
+        },
+        {
+          "dimension": "音频",
+          "score": "4.1",
+          "fullScore": "10",
+          "weight": "25%",
+          "comment": "背景音乐盖过人声，旁白停顿不自然；需要重新铺音轨并补转场音效。"
+        }
+      ],
+      "summary": "先按分项评语改完脚本与音频，再在全新窗口重新评分；通过后再录 1080P/4K。"
+    }
+  }
+}

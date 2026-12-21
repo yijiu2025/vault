@@ -27,6 +27,9 @@ import type {
   VaultItemSummary,
   VaultSearchParams,
   VaultSearchResult,
+  VaultShare,
+  VaultShareCreateResult,
+  VaultExportResult,
   VaultTaxonomy,
   VaultTemplate,
   VaultTemplateRecord,
@@ -554,4 +557,44 @@ export function uploadVaultAvatar(file: File): Promise<{ avatar: string }> {
 /** 更新应用内展示昵称 */
 export function updateVaultDisplayName(displayName: string): Promise<{ displayName: string; avatar: string }> {
   return put<{ displayName: string; avatar: string }>(`${BASE}/profile`, { displayName });
+}
+
+/* ── 导出与分享链接 ──────────────────────────────────────────────────── */
+
+/**
+ * 导出条目为 Markdown / JSON（登录态，按当前会话读权限）
+ *
+ * @param publicId 条目对外标识
+ * @param format md / json
+ * @param embedImages 是否把图片内嵌为 base64（默认是）
+ * @returns 导出结果（含 filename / mime / content）
+ */
+export async function exportItem(
+  publicId: string,
+  format: 'md' | 'json' = 'md',
+  embedImages = true
+): Promise<VaultExportResult> {
+  return get<VaultExportResult>(`${BASE}/items/${encodeURIComponent(publicId)}/export`, {
+    format,
+    embedImages: embedImages ? '1' : '0'
+  });
+}
+
+/** 列出某条目的分享链接（仅条目可写者） */
+export async function fetchItemShares(publicId: string): Promise<VaultShare[]> {
+  const raw = await get<{ shares?: VaultShare[] }>(`${BASE}/items/${encodeURIComponent(publicId)}/shares`);
+  return asList<VaultShare>(raw?.shares);
+}
+
+/** 创建匿名只读分享链接（token 明文只返回一次） */
+export async function createItemShare(
+  publicId: string,
+  payload: { expiresInDays?: number; label?: string }
+): Promise<VaultShareCreateResult> {
+  return post<VaultShareCreateResult>(`${BASE}/items/${encodeURIComponent(publicId)}/shares`, payload);
+}
+
+/** 撤销某条分享链接 */
+export function revokeItemShare(publicId: string, shareId: number): Promise<unknown> {
+  return del(`${BASE}/items/${encodeURIComponent(publicId)}/shares/${shareId}`);
 }

@@ -26,8 +26,10 @@ import { getBlockPreset, listPresetNames } from './lib/vault-block/presets.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BLOCKS_DIR = path.join(ROOT, 'src', 'blocks');
-// 独立仓内种子快照：后端部署侧用它对齐内置积木契约（原主库路径 src/app/vault/seed/）
-const SEED_FILE = path.join(ROOT, 'seed', 'blocks.seed.json');
+// 种子落两处：仓内快照（vault/seed/，供评审 diff）+ 主库后端（src/app/vault/seed/，启动期 seed-sync 真正读的文件）。
+// 只写仓内快照会让后端永远看不到新积木 —— 两处必须同一次写齐。
+const REPO_SEED_FILE = path.join(ROOT, 'seed', 'blocks.seed.json');
+const SERVER_SEED_FILE = path.resolve(ROOT, '..', 'src', 'app', 'vault', 'seed', 'blocks.seed.json');
 
 function readJson(file) {
   try {
@@ -55,10 +57,20 @@ function readManifests() {
   return out;
 }
 
+function writeSeed(file, text, nextSeed) {
+  if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== text) {
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, text, 'utf8');
+    console.log(`✅ 已同步种子：${path.relative(process.cwd(), file)}（${nextSeed.blocks.length} 块）`);
+  } else {
+    console.log(`✅ 种子已是最新：${path.relative(process.cwd(), file)}`);
+  }
+}
+
 function cmdSync({ check = false } = {}) {
   const manifests = readManifests();
-  const existingText = fs.existsSync(SEED_FILE) ? fs.readFileSync(SEED_FILE, 'utf8') : '';
-  const existingSeed = existingText ? readJson(SEED_FILE) : null;
+  const existingText = fs.existsSync(REPO_SEED_FILE) ? fs.readFileSync(REPO_SEED_FILE, 'utf8') : '';
+  const existingSeed = existingText ? readJson(REPO_SEED_FILE) : null;
   const nextSeed = buildSeed({ manifests, existingSeed });
   const nextText = serializeSeed(nextSeed);
 
@@ -71,12 +83,11 @@ function cmdSync({ check = false } = {}) {
     return 1;
   }
 
-  if (nextText !== existingText) {
-    fs.mkdirSync(path.dirname(SEED_FILE), { recursive: true });
-    fs.writeFileSync(SEED_FILE, nextText, 'utf8');
-    console.log(`✅ 已同步种子：${path.relative(ROOT, SEED_FILE)}（${nextSeed.blocks.length} 块）`);
+  writeSeed(REPO_SEED_FILE, nextText, nextSeed);
+  if (fs.existsSync(path.dirname(SERVER_SEED_FILE))) {
+    writeSeed(SERVER_SEED_FILE, nextText, nextSeed);
   } else {
-    console.log(`✅ 种子已是最新（${nextSeed.blocks.length} 块）`);
+    console.warn(`⚠️ 跳过主库种子（目录不存在）：${SERVER_SEED_FILE}`);
   }
   for (const block of nextSeed.blocks) {
     console.log(

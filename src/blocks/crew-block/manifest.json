@@ -1,0 +1,126 @@
+{
+  "version": 1,
+  "protocol": 1,
+  "code": "crew-block",
+  "name": "AI 剧组",
+  "description": "多角色分工卡：导演 / 编剧 / 角色 / 视频 / 配乐等 AI 角色与职责、强项和使用建议",
+  "groupId": "video",
+  "sortOrder": 58,
+  "enabled": true,
+  "dataContract": {
+    "fieldSchema": [
+      {
+        "key": "title",
+        "type": "string",
+        "label": "剧组标题",
+        "hint": "如：组一个 AI 剧组（可留空）",
+        "maxLength": 120,
+        "searchable": true
+      },
+      {
+        "key": "intro",
+        "type": "text",
+        "label": "引言",
+        "hint": "一句话说明这套分工的总体思路",
+        "maxLength": 1000
+      },
+      {
+        "key": "roles",
+        "type": "array",
+        "itemType": "object",
+        "label": "角色分工",
+        "hint": "每个角色一项：职位 / 对应模型或工具 / 负责什么 / 强项 / 使用建议",
+        "required": true,
+        "searchable": true,
+        "maxItems": 12,
+        "fields": [
+          {
+            "key": "role",
+            "label": "职位",
+            "type": "string",
+            "maxLength": 40,
+            "searchable": true
+          },
+          {
+            "key": "agent",
+            "label": "模型 / 工具",
+            "type": "string",
+            "maxLength": 80,
+            "searchable": true
+          },
+          {
+            "key": "responsibility",
+            "label": "负责什么",
+            "type": "text",
+            "multiline": true,
+            "maxLength": 1000,
+            "searchable": true
+          },
+          {
+            "key": "strength",
+            "label": "强项",
+            "type": "string",
+            "maxLength": 200
+          },
+          {
+            "key": "tip",
+            "label": "使用建议",
+            "type": "text",
+            "multiline": true,
+            "maxLength": 500
+          }
+        ]
+      },
+      {
+        "key": "note",
+        "type": "text",
+        "label": "补充说明",
+        "maxLength": 1000
+      }
+    ],
+    "fileSlots": [],
+    "specPrompt": "AI 剧组积木用 roles 描述团队分工：role（职位）/ agent（模型或工具）/ responsibility（负责什么）/ strength（强项）/ tip（使用建议）；适合说明多模型协作方案、内容生产团队配置或工作流角色分配。",
+    "sampleValues": {
+      "title": "组一个 AI 剧组",
+      "intro": "把专业视频团队拆成岗位，再让最擅长的模型各司其职。人负责判断与审美，模型负责执行。",
+      "roles": [
+        {
+          "role": "导演",
+          "agent": "Opus 5.5",
+          "responsibility": "统筹全片节奏与风格，决定选题、分镜与最终取舍，编写画面代码并盯合成。",
+          "strength": "长上下文、审美与代码执行",
+          "tip": "导演必须由同一个模型贯穿到底，避免风格分裂"
+        },
+        {
+          "role": "编剧",
+          "agent": "Gemini",
+          "responsibility": "写旁白与文案，用费曼式大白话把复杂概念讲清楚。",
+          "strength": "写作流畅、语感自然",
+          "tip": "先给受众画像和最终目标，再让它动笔"
+        },
+        {
+          "role": "角色设计",
+          "agent": "ChatGPT",
+          "responsibility": "设计角色设定、台词口吻与互动细节，保证人物前后一致。",
+          "strength": "角色塑造与对话感",
+          "tip": "把角色小传固定下来，后续镜头沿用同一份设定"
+        },
+        {
+          "role": "视频片段",
+          "agent": "Seedance",
+          "responsibility": "生成需要的实拍感视频片段、转场素材与氛围镜头。",
+          "strength": "画面生成质量高",
+          "tip": "只生成关键镜头，其余交给代码动画，控制成本"
+        },
+        {
+          "role": "配乐",
+          "agent": "Suno",
+          "responsibility": "生成背景音乐与情绪转折段落，按时间轴铺进音轨。",
+          "strength": "曲风覆盖广、出歌快",
+          "tip": "先定情绪曲线，再分段生成，不要一首歌从头铺到尾"
+        }
+      ],
+      "note": "剧组里最贵的不是工具，而是「谁来做判断」——导演位不能空着。"
+    }
+  }
+}

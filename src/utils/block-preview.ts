@@ -8,12 +8,13 @@
  *   2. 未声明样例时按 fileSlots / fieldSchema 契约派生兜底假数据。
  *
  * 不依赖真实条目/文件，也不存在针对固定 code 的内置布局特判 —— 图片用内联
- * SVG data URL。组件本身不感知「预览」：拿到的是与详情页同构的 ctx。
+ * SVG data URL、HTML 用内联 data URL 页。组件本身不感知「预览」：拿到的是与详情页同构的 ctx。
  *
  * @author yijiu2025
  * @since 2026-12-11
  */
 import type { VaultBlock, VaultFieldSchema } from '@/api/types';
+import sampleVideoUrl from '@/assets/sample-video.mp4';
 
 export interface PreviewFile {
   role: string;
@@ -60,6 +61,17 @@ function svgDataUrl(label: string, hue: number, width = 480, height = 300): stri
     `text-anchor="middle" dominant-baseline="middle">${escapeXml(label)}</text>` +
     `</svg>`;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+/** 内联 HTML 假页（data URL，供沙箱 iframe 直接渲染，无网络请求） */
+function htmlDataUrl(label: string): string {
+  const html =
+    `<!doctype html><html><head><meta charset="utf-8"><style>` +
+    `body{margin:0;display:flex;align-items:center;justify-content:center;height:100vh;` +
+    `background:#17181c;color:#fff;font:600 22px/1.6 sans-serif;text-align:center;padding:0 16px}` +
+    `span{opacity:.55;font-size:14px;font-weight:400}` +
+    `</style></head><body><div>${escapeXml(label)}<br><span>HTML 预览样例</span></div></body></html>`;
+  return `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
 }
 
 /** 按文件选择器类型（ui / accept）推断假文件 MIME */
@@ -118,7 +130,10 @@ export function buildPreviewData(block: VaultBlock): PreviewData {
     const firstObj = entries.find(([, v]) => v && typeof v === 'object' && !Array.isArray(v))?.[1] as
       Record<string, unknown> | undefined;
     const isFlat = entries.every(([, v]) => v == null || typeof v !== 'object' || Array.isArray(v));
-    if (isFlat) {
+    // 样例键全部命中 fieldSchema 声明 ⇒ 这是「逐键直填」样例（键下可能是对象值，
+    // 如结构图积木的 canvas/grid/place），按键各归各位；不命中才按场景样例取第一组
+    const isDirectSample = entries.length > 0 && entries.every(([key]) => declaredKeys.has(key));
+    if (isDirectSample || isFlat) {
       for (const [key, value] of entries) fields[key] = value;
     } else if (firstObj) Object.assign(fields, firstObj);
   }
@@ -178,7 +193,11 @@ export function sampleFiles(block: VaultBlock): PreviewFile[] {
           url:
             /^image\//.test(mime) || /^data:image\//.test(String(f.url || ''))
               ? String(f.url || svgDataUrl(label, (i * 67) % 360))
-              : String(f.url || '')
+              : mime === 'text/html'
+                ? String(f.url || htmlDataUrl(label))
+                : /^video\//.test(mime)
+                  ? String(f.url || sampleVideoUrl)
+                  : String(f.url || '')
         };
       });
   }
@@ -193,7 +212,14 @@ export function sampleFiles(block: VaultBlock): PreviewFile[] {
       mime,
       size: PREVIEW_FILE_DEFAULT_SIZE,
       updatedAt: PREVIEW_FILE_UPDATED_AT,
-      url: mime === 'image/svg+xml' ? svgDataUrl(label, seed % 360) : ''
+      url:
+        mime === 'image/svg+xml'
+          ? svgDataUrl(label, seed % 360)
+          : mime === 'text/html'
+            ? htmlDataUrl(label)
+            : /^video\//.test(mime)
+              ? sampleVideoUrl
+              : ''
     });
   };
   if (slots.length) {

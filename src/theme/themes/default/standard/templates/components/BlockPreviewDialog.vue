@@ -10,12 +10,14 @@
  *   · 创作者视角（默认）：`permissions.owned=true` + 写/删权限码，操作按钮（如文件删除）
  *     按真实逻辑渲染，但所有动作都是空操作，不写库；
  *   · 访客视角：只读展示，操作入口隐藏。
+ * 多文件槽积木（如媒体展示的 图片 / 视频 / HTML）再给一组槽位 tab 三选一，
+ * 选中哪个槽位只把该槽位的示例文件喂给展示组件（只渲染那一类的预览）。
  * 没有 Vue 组件的积木显示空态提示。
  *
  * @author yijiu2025
  * @since 2026-12-17
  */
-import { computed, defineAsyncComponent, ref, type Component } from 'vue';
+import { computed, defineAsyncComponent, ref, watch, type Component } from 'vue';
 import BlockIcon from '@/components/BlockIcon.vue';
 import { getBlockComponent } from '@/blocks';
 import { buildBlockPreviewContext, type PreviewView } from '@/utils/template-preview-context';
@@ -38,6 +40,22 @@ const emit = defineEmits<{
 /** 预览视角：默认创作者视角（能渲染出管理按钮），可切换访客视角 */
 const view = ref<PreviewView>('owner');
 
+/** 多文件槽积木的槽位选项（图片 / 视频 / HTML …）：>1 个槽位才出三选一 tab */
+const slotOptions = computed(() => {
+  const slots = props.block?.fileSlots ?? [];
+  return slots.length > 1 ? slots : [];
+});
+
+/** 当前选中的槽位（slot 键）；换积木时重置到第一个槽位 */
+const activeSlot = ref('');
+watch(
+  slotOptions,
+  opts => {
+    activeSlot.value = opts[0]?.slot || '';
+  },
+  { immediate: true }
+);
+
 /** 积木有可渲染的 Vue 展示组件 */
 const hasVue = computed(() => {
   const code = props.block?.code;
@@ -52,8 +70,13 @@ const component = computed<Component | null>(() => {
   return loader ? defineAsyncComponent(loader as () => Promise<never>) : null;
 });
 
-/** 与详情页同构的预览上下文：JSON 样例数据填充假条目，组件按真实逻辑渲染 */
-const previewCtx = computed(() => (props.block ? buildBlockPreviewContext(props.block, { view: view.value }) : null));
+/** 与详情页同构的预览上下文：JSON 样例数据填充假条目，组件按真实逻辑渲染；多槽位只喂所选槽位的文件 */
+const previewCtx = computed(() => {
+  if (!props.block) return null;
+  const slot = slotOptions.value.find(s => s.slot === activeSlot.value);
+  const role = slot ? slot.role || slot.slot : undefined;
+  return buildBlockPreviewContext(props.block, { view: view.value, role });
+});
 </script>
 
 <template>
@@ -66,6 +89,21 @@ const previewCtx = computed(() => (props.block ? buildBlockPreviewContext(props.
             <p class="faint">{{ block?.code }} · 下面是这块积木在内容里真实渲染出来的样子</p>
           </div>
           <div class="tpl-dialog__head-actions">
+            <!-- 多文件槽积木：预览内容三选一（图片 / 视频 / HTML），只渲染所选槽位 -->
+            <div v-if="slotOptions.length" class="tpl-dialog__tabs" role="tablist" aria-label="预览内容">
+              <button
+                v-for="slot in slotOptions"
+                :key="slot.slot"
+                class="tpl-tab"
+                :class="{ 'tpl-tab--on': activeSlot === slot.slot }"
+                type="button"
+                role="tab"
+                :aria-selected="activeSlot === slot.slot"
+                @click="activeSlot = slot.slot"
+              >
+                {{ slot.label || slot.slot }}
+              </button>
+            </div>
             <div class="tpl-dialog__tabs" role="tablist" aria-label="预览视角">
               <button
                 class="tpl-tab"

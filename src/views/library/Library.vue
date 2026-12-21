@@ -10,9 +10,10 @@
  * 版式（`themes/default/<设备>/library/`）只画。
  *
  * 三处刻意收敛的地方：
- *   ① **筛选状态是唯一真相**：template / collection / q 都在这里，URL 只读一次
- *      （从集合管理页跳进来带 `?collection=`），之后不再回写 —— 回写会让"分享一条
- *      带筛选的链接"变成隐性 API，而 AI 走的是 `/search` 而不是页面地址；
+ *   ① **筛选状态是唯一真相**：template / collection / q / unfiled / page 都在这里；
+ *      入站从 URL 读一次，筛选变化时用 `router.replace` 同步回 URL（不新增历史记录）——
+ *      进条目详情后「返回 / 浏览器后退」能回到同一筛选视图，刷新也不丢；
+ *      AI 走的是 `/search` 而不是页面地址；
  *   ② **封面优先级**由服务端 `/search` 算好（`item.cover`: `{ role, type, url }`，
  *      优先级 cover → preview → thumb）；外链图片 URL 直接用 `<img>`，HTML 封面走 iframe；
  *   ③ 请求带 epoch：连点筛选时后到的旧响应必须丢弃，否则列表会"闪回上一组结果"。
@@ -66,10 +67,18 @@ const canManageCollections = computed(() => session.hasAnyPermission(COLLECTION_
 /** 每页条数（网格 4 列 × 6 行 = 24，一屏半） */
 const PAGE_SIZE = 24;
 
-/** 从 query 读一次初始筛选（`?collection=` / `?template=` / `?q=`） */
-function readQuery(): { collection: number | null; templateIds: number[]; q: string } {
+/** 从 query 读一次初始筛选（`?collection=` / `?template=` / `?q=` / `?unfiled=1` / `?page=`） */
+function readQuery(): {
+  collection: number | null;
+  templateIds: number[];
+  q: string;
+  unfiled: boolean;
+  page: number;
+} {
   const asText = (value: unknown): string => (Array.isArray(value) ? String(value[0] ?? '') : String(value ?? ''));
   const collectionRaw = Number(asText(route.query.collection));
+  const pageRaw = Number(asText(route.query.page));
+  const unfiledRaw = asText(route.query.unfiled);
   return {
     collection: Number.isFinite(collectionRaw) && collectionRaw > 0 ? collectionRaw : null,
     // 模板即类别：URL 里带的是模板 id（逗号分隔），取代旧 kind 字符串
@@ -77,7 +86,9 @@ function readQuery(): { collection: number | null; templateIds: number[]; q: str
       .split(',')
       .map(item => Number(item.trim()))
       .filter(n => Number.isInteger(n) && n > 0),
-    q: asText(route.query.q)
+    q: asText(route.query.q),
+    unfiled: unfiledRaw === '1' || unfiledRaw === 'true',
+    page: Number.isInteger(pageRaw) && pageRaw > 1 ? pageRaw : 1
   };
 }
 
@@ -96,12 +107,14 @@ const collectionId = ref<number | null>(initial.collection);
  * 哨兵会被 `findNode()` 当成真实 id 去找、找不到再回落，一路都是隐性分支。
  * 两者互斥 —— 任何一侧被选中，另一侧必须清空（见 `selectCollection` / `selectUnfiled`）。
  */
-const unfiled = ref(false);
+const unfiled = ref(initial.unfiled);
 
 /**
  * 「精选」视图：按访问量降序展示全库资源。
  */
-const featured = ref(initial.collection == null && !initial.q && initial.templateIds.length === 0);
+const featured = ref(
+  initial.collection == null && !initial.q && initial.templateIds.length === 0 && !initial.unfiled
+);
 
 /* ── 数据 ─────────────────────────────────────────────────────────────── */
 /** 状态统计条（仅 totals：items / unfiled） */
@@ -114,7 +127,7 @@ const total = ref(0);
  * 「未归类」条数
  */
 const unfiledCount = computed(() => status.value.totals?.unfiled ?? null);
-const page = ref(1);
+const page = ref(initial.page);
 const loading = ref(true);
 const error = ref('');
 
@@ -372,6 +385,49 @@ const cards = computed<LibraryCard[]>(() =>
 /** 总页数 */
 const pageCount = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE)));
 
+/* ── 筛选状态 ⇄ URL（replace，不新增历史记录） ─────────────────────────── */
+
+/** 当前筛选状态 → URL query（只保留与默认不同的项） */
+function buildRouteQuery(): Record<string, string> {
+  const query: Record<string, string> = {};
+  if (!featured.value) {
+    if (collectionId.value != null) query.collection = String(collectionId.value);
+    else if (unfiled.value) query.unfiled = '1';
+    if (q.value.trim()) query.q = q.value.trim();
+    if (selectedTemplateIds.value.length) query.template = selectedTemplateIds.value.join(',');
+    if (page.value > 1) query.page = String(page.value);
+  }
+  return query;
+}
+
+/** 当前地址栏上的同类 query 快照（归一为字符串，便于比较） */
+function routeQuerySnapshot(): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const key of ['collection', 'unfiled', 'q', 'template', 'page']) {
+    const raw = route.query[key];
+    const text = Array.isArray(raw) ? String(raw[0] ?? '') : String(raw ?? '');
+    if (text) out[key] = text;
+  }
+  return out;
+}
+
+/**
+ * 把筛选状态同步到地址栏（`router.replace`，不产生新历史）
+ *
+ * 进条目详情后返回 / 浏览器后退会回到带同样 query 的库浏览地址，组件重新挂载时
+ * 经 `readQuery()` 恢复同一筛选视图（集合 / 搜索 / 未归类 / 模板 / 页码）。
+ */
+function syncRouteQuery(): void {
+  const next = buildRouteQuery();
+  const cur = routeQuerySnapshot();
+  for (const key of new Set([...Object.keys(next), ...Object.keys(cur)])) {
+    if ((next[key] ?? '') !== (cur[key] ?? '')) {
+      void router.replace({ name: 'library', query: next });
+      return;
+    }
+  }
+}
+
 /* ── 动作 ─────────────────────────────────────────────────────────────── */
 
 /** 切到「精选」（按访问量排序的全库资源）；与集合 / 未归类 / 筛选互斥 */
@@ -382,6 +438,7 @@ function selectFeatured(): void {
   collectionId.value = null;
   unfiled.value = false;
   page.value = 1;
+  syncRouteQuery();
   void loadResults();
 }
 
@@ -389,6 +446,7 @@ function selectFeatured(): void {
 function submitSearch(): void {
   featured.value = false;
   page.value = 1;
+  syncRouteQuery();
   void loadResults();
 }
 
@@ -398,6 +456,7 @@ function selectCollection(id: number | null): void {
   unfiled.value = false;
   collectionId.value = id;
   page.value = 1;
+  syncRouteQuery();
   void loadResults();
 }
 
@@ -407,6 +466,7 @@ function selectUnfiled(): void {
   unfiled.value = true;
   collectionId.value = null;
   page.value = 1;
+  syncRouteQuery();
   void loadResults();
 }
 
@@ -415,6 +475,7 @@ function setPage(next: number): void {
   const target = Math.min(Math.max(1, next), pageCount.value);
   if (target === page.value) return;
   page.value = target;
+  syncRouteQuery();
   void loadResults();
 }
 
@@ -426,6 +487,7 @@ function resetFilters(): void {
   collectionId.value = null;
   unfiled.value = false;
   page.value = 1;
+  syncRouteQuery();
   void loadResults();
 }
 

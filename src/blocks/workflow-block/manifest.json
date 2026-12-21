@@ -1,0 +1,154 @@
+{
+  "version": 1,
+  "protocol": 1,
+  "code": "workflow-block",
+  "name": "生产流程",
+  "description": "端到端生产流水线：按阶段展示工具、动作、产出与要点，适合 AI 视频/内容制作流程",
+  "groupId": "video",
+  "sortOrder": 57,
+  "enabled": true,
+  "dataContract": {
+    "fieldSchema": [
+      {
+        "key": "title",
+        "type": "string",
+        "label": "流程标题",
+        "hint": "如：一句话出成片的 7 个阶段（可留空）",
+        "maxLength": 120,
+        "searchable": true
+      },
+      {
+        "key": "subtitle",
+        "type": "string",
+        "label": "副标题",
+        "maxLength": 200
+      },
+      {
+        "key": "stages",
+        "type": "array",
+        "itemType": "object",
+        "label": "阶段",
+        "hint": "按执行顺序逐项填写：编号 / 阶段名 / 使用工具 / 做什么 / 阶段产出 / 要点",
+        "required": true,
+        "searchable": true,
+        "maxItems": 12,
+        "fields": [
+          {
+            "key": "no",
+            "label": "编号",
+            "type": "string",
+            "maxLength": 12
+          },
+          {
+            "key": "name",
+            "label": "阶段名",
+            "type": "string",
+            "maxLength": 60,
+            "searchable": true
+          },
+          {
+            "key": "tool",
+            "label": "使用工具 / 角色",
+            "type": "string",
+            "maxLength": 80,
+            "searchable": true
+          },
+          {
+            "key": "description",
+            "label": "做什么",
+            "type": "text",
+            "multiline": true,
+            "maxLength": 1000,
+            "searchable": true
+          },
+          {
+            "key": "output",
+            "label": "阶段产出",
+            "type": "string",
+            "maxLength": 160,
+            "searchable": true
+          },
+          {
+            "key": "hint",
+            "label": "要点 / 提示",
+            "type": "text",
+            "multiline": true,
+            "maxLength": 500
+          }
+        ]
+      },
+      {
+        "key": "note",
+        "type": "text",
+        "label": "补充说明",
+        "hint": "流程级注意事项（可留空）",
+        "maxLength": 1000
+      }
+    ],
+    "fileSlots": [],
+    "specPrompt": "生产流程积木用 stages 保存一条端到端流水线：每个阶段包含 no（编号）/ name（阶段名）/ tool（工具或 AI 角色）/ description（具体动作）/ output（阶段产出）/ hint（要点）；按真实执行顺序排列，适合展示 AI 视频制作、内容生产、开发上线等完整流程。",
+    "sampleValues": {
+      "title": "一句话出成片：AI 视频生产流水线",
+      "subtitle": "从选题到成片不打开剪辑软件，全部在浏览器里完成",
+      "stages": [
+        {
+          "no": "01",
+          "name": "选题与素材",
+          "tool": "Opus 5.5",
+          "description": "确定给谁看、解决什么问题，让模型联网检索一手资料、论文、官方数据与一线工具。",
+          "output": "选题方向 + 事实素材清单",
+          "hint": "先想清楚观众是谁，再决定做什么内容"
+        },
+        {
+          "no": "02",
+          "name": "写旁白",
+          "tool": "Gemini / Opus",
+          "description": "用费曼式大白话写口播稿，按「高度、深度、广度」三条铁律打磨。",
+          "output": "可朗读的旁白稿",
+          "hint": "高度=最终目标；深度=专家怎么用；广度=多专家视角"
+        },
+        {
+          "no": "03",
+          "name": "写分镜",
+          "tool": "Opus 5.5",
+          "description": "把旁白拆成镜头表，标清时间、画面、字幕与转场，前 5 秒先给最强钩子。",
+          "output": "逐镜分镜表",
+          "hint": "开头抛出的问题，结尾必须闭环回答"
+        },
+        {
+          "no": "04",
+          "name": "写代码生成画面",
+          "tool": "Opus 5.5",
+          "description": "按分镜直接写 HTML/CSS/JS 动画与交互页面，用代码渲染每一帧画面。",
+          "output": "可播放的网页动画",
+          "hint": "帧就是代码，改画面等于改代码"
+        },
+        {
+          "no": "05",
+          "name": "录制画面",
+          "tool": "浏览器 / Vibe Studio",
+          "description": "在浏览器里逐镜录制页面动画，按分镜时间点对齐。",
+          "output": "原始画面片段",
+          "hint": "先出 720P 小样，确认后再录高清"
+        },
+        {
+          "no": "06",
+          "name": "配音与音效",
+          "tool": "TTS / Suno",
+          "description": "生成旁白配音、背景音乐与转场音效，按镜头时间铺轨。",
+          "output": "完整音轨",
+          "hint": "音乐只烘托节奏，不要盖过人声"
+        },
+        {
+          "no": "07",
+          "name": "合成视频",
+          "tool": "Vibe Studio",
+          "description": "把画面、旁白、字幕、音乐与音效合成输出成片。",
+          "output": "可发布视频",
+          "hint": "新窗口独立评审打分，通过后再出 1080P/4K"
+        }
+      ],
+      "note": "整条流程的核心不是某一个工具，而是把「导演判断」留在人这边，把执行交给模型。"
+    }
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "version": 1,
+  "protocol": 1,
+  "code": "links-block",
+  "name": "相关链接",
+  "description": "相关资源 / 参考文档 / 素材来源链接卡片：标题、说明、标签、外链新窗口与复制",
+  "groupId": "doc",
+  "sortOrder": 49,
+  "enabled": true,
+  "dataContract": {
+    "fieldSchema": [
+      {
+        "key": "links",
+        "type": "array",
+        "itemType": "object",
+        "label": "链接列表",
+        "hint": "每项：标题 / 链接（http/https）/ 说明 / 标签",
+        "required": true,
+        "searchable": true,
+        "maxItems": 60,
+        "fields": [
+          {
+            "key": "title",
+            "label": "标题",
+            "type": "string",
+            "maxLength": 120,
+            "searchable": true
+          },
+          {
+            "key": "url",
+            "label": "链接",
+            "type": "string",
+            "maxLength": 500
+          },
+          {
+            "key": "description",
+            "label": "说明",
+            "type": "text",
+            "multiline": true,
+            "maxLength": 1000,
+            "searchable": true
+          },
+          {
+            "key": "tag",
+            "label": "标签",
+            "type": "string",
+            "maxLength": 40
+          }
+        ]
+      }
+    ],
+    "fileSlots": [],
+    "specPrompt": "相关链接积木用 links 保存参考资源（title / url / description / tag）；url 只填 http(s) 外链，不填本地路径或脚本协议；tag 用于分类（如 官方文档 / 素材 / 教程）。",
+    "sampleValues": {
+      "links": [
+        {
+          "title": "Vue 3 官方文档",
+          "url": "https://vuejs.org/guide/introduction.html",
+          "description": "组合式 API、组件与模板语法参考。",
+          "tag": "官方文档"
+        },
+        {
+          "title": "MDN Web Docs",
+          "url": "https://developer.mozilla.org/zh-CN/",
+          "description": "Web 标准与 CSS / JavaScript API 查询。",
+          "tag": "参考手册"
+        },
+        {
+          "title": "Can I use",
+          "url": "https://caniuse.com/",
+          "description": "浏览器特性兼容性查询。",
+          "tag": "工具"
+        }
+      ]
+    }
+  }
+}

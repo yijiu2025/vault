@@ -12,7 +12,7 @@
  * @since 2026-12-17
  */
 import type { CreateViewContext } from '@/theme/views/new';
-import PromptBox from '../../shared/PromptBox.vue';
+import PromptBox from '@/blocks/prompt-block/PromptBox.vue';
 
 defineProps<{ ctx: CreateViewContext }>();
 </script>

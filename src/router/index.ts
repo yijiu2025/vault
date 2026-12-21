@@ -51,6 +51,16 @@ const routes: RouteRecordRaw[] = [
   },
   {
     /*
+     * 匿名只读分享页：独立于 AppShell 之外（不需要登录，也不显示应用导航）。
+     * 授权能力来自 URL 里的分享 token；`requiresAuth: false` 让守卫放行。
+     */
+    path: '/share/:token',
+    name: 'share',
+    component: () => import('@/views/share/ShareView.vue'),
+    meta: { title: '分享内容', bare: true, requiresAuth: false }
+  },
+  {
+    /*
      * 父布局：AppShell 提供壳（桌面顶栏 / 手机 TabBar），子路由是各内容页。
      *
      * 子路由用 `path: ''` 作为默认页（= `/`），而不是给父路由挂 name + component ——

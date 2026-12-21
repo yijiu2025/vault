@@ -16,6 +16,7 @@
 ```
 ├── src/                    应用源码（pages / theme / blocks / stores / api）
 │   └── blocks/<code>/      积木组件包（manifest.json + index.vue [+ edit.vue]）
+├── console/                应用控制台（web.console，管理后台「应用管理」自动加载）
 ├── packages/               仓内依赖包
 │   ├── theme-core/         skinsuite 主题内核（git submodule → yijiu2025/theme）
 │   ├── log/                wb-logkit 统一日志库
@@ -64,6 +65,7 @@ npm run blocks:sync -- --check         # CI 校验种子一致性
 - [API 契约](./docs/api-contract.md)
 - [应用介绍](./docs/app-intro.md)
 - [需求说明](./docs/requirements.md)
+- [应用控制台（web.console）规范](./docs/console.md)
 
 ## 相关仓库
 

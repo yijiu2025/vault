@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "protocol": 1,
+  "code": "motion-block",
+  "name": "动效参数",
+  "description": "动效参数卡片：时长 / 延迟 / 缓动曲线预览、触发与变化属性说明，支持一键重播与复制 CSS",
+  "groupId": "layout",
+  "sortOrder": 54,
+  "enabled": true,
+  "dataContract": {
+    "fieldSchema": [
+      {
+        "key": "name",
+        "type": "string",
+        "label": "动效名称",
+        "hint": "如：卡片淡入上浮",
+        "maxLength": 80
+      },
+      {
+        "key": "duration",
+        "type": "string",
+        "label": "时长",
+        "hint": "如 300ms / 0.3s",
+        "maxLength": 20
+      },
+      {
+        "key": "delay",
+        "type": "string",
+        "label": "延迟",
+        "hint": "如 0ms / 80ms",
+        "maxLength": 20
+      },
+      {
+        "key": "easing",
+        "type": "string",
+        "label": "缓动",
+        "hint": "cubic-bezier(0.22, 1, 0.36, 1) 或 ease-out 等",
+        "maxLength": 120
+      },
+      {
+        "key": "trigger",
+        "type": "string",
+        "label": "触发方式",
+        "hint": "如 hover / 进入视口 / 点击",
+        "maxLength": 120
+      },
+      {
+        "key": "transform",
+        "type": "string",
+        "label": "变化属性",
+        "hint": "如 translateY(16px) opacity 0.2 → 1",
+        "maxLength": 200
+      },
+      {
+        "key": "reducedMotion",
+        "type": "text",
+        "label": "减少动态效果降级",
+        "hint": "prefers-reduced-motion 时的处理（可留空）",
+        "multiline": true,
+        "maxLength": 1000
+      },
+      {
+        "key": "note",
+        "type": "text",
+        "label": "补充说明",
+        "hint": "使用场景 / 注意事项（可留空）",
+        "multiline": true,
+        "maxLength": 2000
+      }
+    ],
+    "fileSlots": [],
+    "specPrompt": "动效参数积木描述一个可复用的动画/过渡：name 名称、duration 时长（ms/s）、delay 延迟、easing 缓动（cubic-bezier 或关键字）、trigger 触发方式、transform 变化属性描述、reducedMotion 减少动态效果降级方案、note 使用说明；适合动效科普、组件交互参数、微交互规范。",
+    "sampleValues": {
+      "name": "卡片淡入上浮",
+      "duration": "360ms",
+      "delay": "0ms",
+      "easing": "cubic-bezier(0.22, 1, 0.36, 1)",
+      "trigger": "进入视口 / 首次播放",
+      "transform": "translateY(16px) scale(0.96) opacity 0.2 → 1",
+      "reducedMotion": "prefers-reduced-motion: reduce 时直接显示终态，省略位移与缩放，仅保留透明度切换。",
+      "note": "同一个列表/卡片墙里的元素应使用相同时长与缓动，避免各自为政；短暂停留后可缓慢回落。"
+    }
+  }
+}

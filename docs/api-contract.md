@@ -29,7 +29,7 @@
 | -------- | ----------------------------------------------------------------------------- |
 | 路由前缀 | `/api/vault/v1`                                                               |
 | 系统配置 | `src/api/vault/system.json`：`requireLogin: true`                             |
-| 认证     | 全部端点**要求登录**。浏览器会话 cookie `sid_vault`；AI / 脚本用 Bearer Token |
+| 认证     | 全部端点**要求登录**。浏览器会话 cookie `sid_vault`；AI / 脚本用 Bearer 个人访问令牌（应用作用域选 `vault`，可按权限白名单收窄） |
 | 匿名访问 | **不支持**（含 `visibility=public` 的条目）——public 只表示跨登录用户可读      |
 
 未登录一律 `401`；系统级守卫优先于路由级，`public` 文件也不开放匿名读。
@@ -155,26 +155,32 @@ HTTP 状态码与 `code` 一致；`message` 携带便于调用方决策的前缀
   "label": "比例表", // 展示名，≤80
   "hint": "元素 / size / note 数组", // 提示，≤300
   "required": false, // 建条目时必填
-  "maxLength": 8000, // string/text/color 长度上限（硬上限 8000）
+  "maxLength": 8000, // string/text/color 长度上限（硬上限 8000）；markdown 硬上限 20000
   "maxItems": 200, // array 项数上限（硬上限 200）
   "values": ["a", "b"], // enum 的候选值
   "itemType": "string", // array 元素类型
-  "searchable": true // 是否进全文索引；省略时 string/text 默认进
+  "fields": [ // array + itemType=object 专用：列声明（type / maxLength / searchable 参与逐项校验与索引）
+    { "key": "title", "type": "string", "maxLength": 120 },
+    { "key": "content", "type": "markdown", "multiline": true, "maxLength": 20000 }
+  ],
+  "searchable": true // 是否进全文索引；省略时 string/text/markdown 默认进
 }
 ```
 
-**类型闭集**（`FIELD_TYPES`，10 种）：
-`string` / `text` / `number` / `boolean` / `color` / `enum` / `array` / `object` / `json` / `file`
+**类型闭集**（`FIELD_TYPES`，11 种）：
+`string` / `text` / `markdown` / `number` / `boolean` / `color` / `enum` / `array` / `object` / `json` / `file`
 
 - `type=file` 的数据走 `files` 槽位，**不进 `other`**（误传明确 400）。
-- `searchable !== false` 且 `type ∈ {string, text}` 的字段值进 `search_text`（全文索引），上限 20000 字。
+- `type=markdown` 与 `text` 同样存字符串，区别在编辑/展示端起富文本 Markdown 编辑与安全渲染；硬上限 20000 字。
+- `array + itemType=object + fields`：列声明带 `type` 时逐项按列校验（类型 / `maxLength` / 必填），可搜索列进入全文索引。
+- `searchable !== false` 且 `type ∈ {string, text, markdown}` 的字段值进 `search_text`（全文索引），上限 20000 字；`markdown` 字段先去除语法标记与链接 URL 再入索引；对象数组按可搜索列展开（如 `documents[].content`）。
 
 #### other 校验规则（`utils/field-schema.js#validateOther`，写条目时强制执行）
 
 1. **白名单**：`other` 的键必须都在 `fieldSchema` 声明的 key 内，未知键 → 400。
 2. **原型污染防护**：拒绝 `__proto__` / `constructor` / `prototype`（含嵌套）。
 3. **类型**：按 `type` 严格校验；`enum` 必须命中 `values`。
-4. **上限**：字符串 ≤ 8000、数组 ≤ 200 项、嵌套深度 ≤ 3、顶层键 ≤ 200（声明值超过硬上限按硬上限收紧）。
+4. **上限**：字符串 ≤ 8000（markdown ≤ 20000）、数组 ≤ 200 项、嵌套深度 ≤ 3、顶层键 ≤ 200（声明值超过硬上限按硬上限收紧）。
 5. **必填**：`required` 字段缺失或空值（`undefined`/`null`/`''`）拒绝；更新时不允许清空必填。
 6. **整单回滚**：条目 + N 条积木数据在**同一 DB 事务**写入，任一积木校验失败整单回滚。
 

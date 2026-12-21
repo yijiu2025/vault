@@ -1,0 +1,78 @@
+{
+  "version": 1,
+  "protocol": 1,
+  "code": "steps-block",
+  "name": "步骤说明",
+  "description": "编号步骤展示：标题、说明、命令复制与提示，适合教程与接入指引",
+  "groupId": "doc",
+  "sortOrder": 48,
+  "enabled": true,
+  "dataContract": {
+    "fieldSchema": [
+      {
+        "key": "steps",
+        "type": "array",
+        "itemType": "object",
+        "label": "步骤",
+        "hint": "每步一项：标题 / 说明 / 命令 / 提示；命令可留空",
+        "required": true,
+        "searchable": true,
+        "maxItems": 40,
+        "fields": [
+          {
+            "key": "title",
+            "label": "标题",
+            "type": "string",
+            "maxLength": 100,
+            "searchable": true
+          },
+          {
+            "key": "description",
+            "label": "说明",
+            "type": "text",
+            "multiline": true,
+            "maxLength": 2000,
+            "searchable": true
+          },
+          {
+            "key": "command",
+            "label": "命令",
+            "type": "text",
+            "multiline": true,
+            "maxLength": 2000
+          },
+          {
+            "key": "note",
+            "label": "提示",
+            "type": "string",
+            "maxLength": 300
+          }
+        ]
+      }
+    ],
+    "fileSlots": [],
+    "specPrompt": "步骤说明积木用 steps 保存有序步骤（title / description / command / note）；每步只做一件事，command 填可直接复制执行的终端命令（没有就留空）；适合安装接入、使用教程、迁移步骤。",
+    "sampleValues": {
+      "steps": [
+        {
+          "title": "安装依赖",
+          "description": "在项目根目录安装基础依赖包。",
+          "command": "npm install",
+          "note": "需要 Node.js 18 及以上版本"
+        },
+        {
+          "title": "引入组件",
+          "description": "在入口文件中注册组件。",
+          "command": "import DemoCard from './components/DemoCard.vue';",
+          "note": ""
+        },
+        {
+          "title": "运行项目",
+          "description": "启动开发服务器并打开浏览器预览。",
+          "command": "npm run dev",
+          "note": "默认端口 5173"
+        }
+      ]
+    }
+  }
+}

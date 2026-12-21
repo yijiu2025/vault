@@ -15,7 +15,9 @@ import { computed, ref } from 'vue';
 import BlockIcon from '@/components/BlockIcon.vue';
 import type { VaultBlock, VaultTemplate, VaultTemplateBlock } from '@/api/types';
 import { VISIBILITY_OPTIONS } from '@/utils/visibility';
+import { composeTemplateAiPrompt } from '@/utils/generation-spec';
 import { onMaskClick, onMaskPointerDown } from '@/utils/useTemplateDialogs';
+import { blockGroupLabel, blockGroupOrder } from '@/utils/template-display-utils';
 
 /* ── 1. Props & Emits ────────────────────────────────────────────────── */
 
@@ -154,13 +156,45 @@ const addableBlocks = computed(() => {
   });
 });
 
-const blockAddPick = ref('');
-const pickedAddable = computed(() => addableBlocks.value.find(block => block.code === blockAddPick.value) ?? null);
+/** 添加积木候选：搜索词 + 分组筛选 */
+const blockAddQuery = ref('');
+const blockAddGroup = ref('all');
 
-function confirmAddBlock(): void {
-  addTemplateBlock(blockAddPick.value);
-  blockAddPick.value = '';
-}
+/** 候选分组标签（按积木库分类与数量） */
+const addableGroupTabs = computed(() => {
+  const counts = new Map<string, number>();
+  for (const block of addableBlocks.value) {
+    const key = String(block.groupId || 'other').trim() || 'other';
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  return [...counts.entries()]
+    .map(([id, count]) => ({ id, label: blockGroupLabel(id), count, order: blockGroupOrder(id) }))
+    .sort((a, b) => a.order - b.order || a.label.localeCompare(b.label, 'zh-Hans-CN'));
+});
+
+/** 候选积木按搜索词 / 分组过滤，再按分组聚合成段落 */
+const addableGroups = computed(() => {
+  const q = blockAddQuery.value.trim().toLowerCase();
+  const matched = addableBlocks.value.filter(block => {
+    const key = String(block.groupId || 'other').trim() || 'other';
+    if (blockAddGroup.value !== 'all' && key !== blockAddGroup.value) return false;
+    if (!q) return true;
+    const hay = [block.name, block.code, block.description, blockGroupLabel(block.groupId)]
+      .map(part => String(part || ''))
+      .join('\n')
+      .toLowerCase();
+    return hay.includes(q);
+  });
+  const map = new Map<string, typeof matched>();
+  for (const block of matched) {
+    const key = String(block.groupId || 'other').trim() || 'other';
+    if (!map.has(key)) map.set(key, []);
+    map.get(key)!.push(block);
+  }
+  return [...map.entries()]
+    .map(([id, blocks]) => ({ id, label: blockGroupLabel(id), order: blockGroupOrder(id), blocks }))
+    .sort((a, b) => a.order - b.order || a.label.localeCompare(b.label, 'zh-Hans-CN'));
+});
 
 /** 预览某块已编排积木的渲染效果（复用宿主积木预览弹窗） */
 function previewTemplateBlock(code: string): void {
@@ -192,6 +226,33 @@ function setSortOrder(value: number): void {
 }
 function setVisibility(value: string): void {
   props.draft.visibility = value as VaultTemplate['visibility'];
+}
+
+/* ── aiPrompt：从积木契约生成草稿（作者再修改） ──────────────────────── */
+
+/** 模板编排里的启用积木（按 order 排序 → 反查积木库）——生成提示词的输入 */
+const boundBlocks = computed<VaultBlock[]>(() =>
+  [...editorBlocks.value]
+    .filter(item => item && item.enabled !== false)
+    .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0))
+    .map(item => {
+      const code = String(item.code || '');
+      return blockByCode.value.get(code) ?? blockByCode.value.get(code.toLowerCase());
+    })
+    .filter((block): block is VaultBlock => Boolean(block))
+);
+
+/**
+ * 按积木契约生成 aiPrompt 草稿写入 textarea：
+ * 每块积木合并 语义（specPrompt）+ 字段契约（fieldSchema）+ 文件槽位 + 参考样例（sampleValues）。
+ * 已有内容且会变时先确认（生成即覆盖，可重来）；作者可继续自由修改。
+ */
+function generateAiPrompt(): void {
+  const text = composeTemplateAiPrompt(boundBlocks.value);
+  if (!text) return;
+  const current = String(props.draft.aiPrompt || '').trim();
+  if (current && current !== text && !window.confirm('将按积木契约重新生成，覆盖当前提示词内容？')) return;
+  setField('aiPrompt', text);
 }
 </script>
 
@@ -401,37 +462,96 @@ function setVisibility(value: string): void {
                   </button>
                 </div>
               </div>
-              <div class="tpl-blockrow-add">
-                <select v-model="blockAddPick" class="input">
-                  <option value="" disabled>选一块积木加入编排…</option>
-                  <option
-                    v-for="block in addableBlocks"
-                    :key="block.code"
-                    :value="block.code"
-                    :disabled="block.state !== 'available'"
-                  >
-                    {{ block.name }}（{{ block.code }}）
-                    <template v-if="block.state === 'uninstalled'"> · 已卸载（需先在积木库安装）</template>
-                    <template v-else-if="block.state === 'disabled'"> · 已停用（需先在积木库启用）</template>
-                    <template v-else-if="block.state === 'used'"> · 已加入</template>
-                  </option>
-                </select>
-                <button
-                  class="btn"
-                  type="button"
-                  :disabled="!pickedAddable || pickedAddable.state !== 'available'"
-                  @click="confirmAddBlock"
-                >
-                  + 添加积木
-                </button>
+              <div class="tpl-blockpick">
+                <div class="tpl-blockpick__bar">
+                  <label class="tpl-blockpick__search">
+                    <BlockIcon name="search" :size="14" />
+                    <input
+                      v-model="blockAddQuery"
+                      type="search"
+                      placeholder="搜索积木名、编码、说明或分组"
+                      aria-label="搜索积木"
+                    />
+                  </label>
+                  <div class="tpl-blockpick__groups" role="tablist" aria-label="按分组筛选候选积木">
+                    <button
+                      type="button"
+                      role="tab"
+                      class="tpl-blockpick__group"
+                      :class="{ 'is-active': blockAddGroup === 'all' }"
+                      :aria-selected="blockAddGroup === 'all'"
+                      @click="blockAddGroup = 'all'"
+                    >
+                      全部 <span>{{ addableBlocks.length }}</span>
+                    </button>
+                    <button
+                      v-for="tab in addableGroupTabs"
+                      :key="tab.id"
+                      type="button"
+                      role="tab"
+                      class="tpl-blockpick__group"
+                      :class="{ 'is-active': blockAddGroup === tab.id }"
+                      :aria-selected="blockAddGroup === tab.id"
+                      @click="blockAddGroup = tab.id"
+                    >
+                      {{ tab.label }} <span>{{ tab.count }}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div v-if="addableGroups.length" class="tpl-blockpick__list">
+                  <section v-for="group in addableGroups" :key="group.id" class="tpl-blockpick__section">
+                    <header class="tpl-blockpick__sechead">
+                      <strong>{{ group.label }}</strong>
+                      <span>{{ group.blocks.length }}</span>
+                    </header>
+                    <div class="tpl-blockpick__grid">
+                      <button
+                        v-for="block in group.blocks"
+                        :key="block.code"
+                        type="button"
+                        class="tpl-blockpick__item"
+                        :class="{
+                          'is-used': block.state === 'used',
+                          'is-off': block.state === 'disabled' || block.state === 'uninstalled'
+                        }"
+                        :disabled="block.state !== 'available'"
+                        :title="block.description || block.code"
+                        @click="addTemplateBlock(block.code)"
+                      >
+                        <BlockIcon :name="rowBlockIcon(block.code)" :size="14" />
+                        <span class="tpl-blockpick__name">{{ block.name }}</span>
+                        <code class="tpl-blockpick__code">{{ block.code }}</code>
+                        <em v-if="block.state === 'used'" class="tpl-blockpick__state">已加入</em>
+                        <em v-else-if="block.state === 'disabled'" class="tpl-blockpick__state">已停用</em>
+                        <em v-else-if="block.state === 'uninstalled'" class="tpl-blockpick__state">未安装</em>
+                        <em v-else class="tpl-blockpick__add">+ 添加</em>
+                      </button>
+                    </div>
+                  </section>
+                </div>
+                <p v-else class="tpl-subsec__tip">没有匹配的积木，换个关键词或分组试试。</p>
               </div>
               <p v-if="!editorBlocks.length" class="tpl-subsec__tip">还没有积木编排，从上方添加一块开始。</p>
             </section>
 
             <div class="tpl-subsec">
-              <div class="tpl-subsec__head"><strong>给其他 AI 的提示词（aiPrompt）</strong></div>
+              <div class="tpl-subsec__head tpl-aihead">
+                <div class="tpl-aihead__row">
+                  <strong>给其他 AI 的提示词（aiPrompt）</strong>
+                  <button
+                    class="btn btn--ghost tpl-aihead__gen"
+                    type="button"
+                    :disabled="!boundBlocks.length"
+                    title="按积木编排顺序，合并各积木的语义（specPrompt）、字段契约（fieldSchema）、文件槽位与参考样例（sampleValues）生成草稿；生成后可自由修改"
+                    @click="generateAiPrompt"
+                  >
+                    从积木契约生成
+                  </button>
+                </div>
+              </div>
               <p class="tpl-subsec__tip">
-                别的 AI 通过 <code>GET /api/vault/v1/templates/{code}</code> 取到它，据此生成同款资源。
+                别的 AI 通过 <code>GET /api/vault/v1/templates/{code}</code> 取到它，据此生成同款资源。可点「从积木契约生成」先拼一份草稿再改。
               </p>
               <textarea
                 :value="draft.aiPrompt"
@@ -458,3 +578,219 @@ function setVisibility(value: string): void {
 <style scoped src="../styles/dialog-base.css"></style>
 <style scoped src="../styles/form-fields.css"></style>
 <style scoped src="../styles/block-rows.css"></style>
+
+<style scoped>
+/* aiPrompt 区块：标题 + 「从积木契约生成」按钮同行，右对齐按钮 */
+.tpl-aihead__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 10px;
+  width: 100%;
+}
+
+.tpl-aihead__gen {
+  flex: none;
+  height: 26px;
+  padding: 0 10px;
+  font-size: 11.5px;
+}
+
+/* ── 积木添加：可搜索 + 分组 ── */
+
+.tpl-blockpick {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid var(--mauth-border);
+  border-radius: var(--mauth-radius-sm, 9px);
+  background: var(--mauth-surface-2);
+}
+
+.tpl-blockpick__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.tpl-blockpick__search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.tpl-blockpick__search :deep(.block-icon) {
+  position: absolute;
+  left: 9px;
+  color: var(--mauth-text-faint);
+  pointer-events: none;
+}
+
+.tpl-blockpick__search input {
+  width: 100%;
+  height: 32px;
+  padding: 0 10px 0 30px;
+  border: 1px solid var(--mauth-border);
+  border-radius: 8px;
+  background: var(--mauth-surface);
+  color: var(--mauth-text);
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+}
+
+.tpl-blockpick__search input:focus {
+  border-color: var(--mauth-primary);
+}
+
+.tpl-blockpick__groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.tpl-blockpick__group {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 27px;
+  padding: 0 8px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--mauth-text-mid);
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.tpl-blockpick__group span {
+  color: var(--mauth-text-faint);
+  font-size: 10px;
+}
+
+.tpl-blockpick__group:hover {
+  color: var(--mauth-text);
+}
+
+.tpl-blockpick__group.is-active {
+  border-color: color-mix(in srgb, var(--mauth-primary) 38%, var(--mauth-border));
+  background: var(--mauth-surface);
+  color: var(--mauth-primary);
+  font-weight: 600;
+}
+
+.tpl-blockpick__list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-height: 260px;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+
+.tpl-blockpick__section {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.tpl-blockpick__sechead {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  color: var(--mauth-text-mid);
+  font-size: 11px;
+}
+
+.tpl-blockpick__sechead span {
+  color: var(--mauth-text-faint);
+  font-size: 10px;
+}
+
+.tpl-blockpick__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 5px;
+}
+
+.tpl-blockpick__item {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--mauth-border);
+  border-radius: 8px;
+  background: var(--mauth-surface);
+  color: var(--mauth-text-mid);
+  font: inherit;
+  font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s,
+    background-color 0.15s,
+    opacity 0.15s;
+}
+
+.tpl-blockpick__item:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--mauth-primary) 45%, var(--mauth-border));
+  background: color-mix(in srgb, var(--mauth-primary) 7%, var(--mauth-surface));
+}
+
+.tpl-blockpick__item:disabled {
+  cursor: default;
+  opacity: 0.62;
+}
+
+.tpl-blockpick__item.is-used {
+  border-style: dashed;
+}
+
+.tpl-blockpick__name {
+  overflow: hidden;
+  color: var(--mauth-text);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tpl-blockpick__code {
+  overflow: hidden;
+  color: var(--mauth-text-faint);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 9.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tpl-blockpick__state,
+.tpl-blockpick__add {
+  flex: none;
+  margin-left: auto;
+  font-size: 9.5px;
+  font-style: normal;
+  white-space: nowrap;
+}
+
+.tpl-blockpick__state {
+  color: var(--mauth-text-faint);
+}
+
+.tpl-blockpick__add {
+  color: var(--mauth-primary);
+  opacity: 0;
+  transition: opacity 0.15s;
+}
+
+.tpl-blockpick__item:hover:not(:disabled) .tpl-blockpick__add {
+  opacity: 1;
+}
+</style>

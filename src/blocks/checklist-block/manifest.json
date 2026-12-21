@@ -1,0 +1,64 @@
+{
+  "version": 1,
+  "protocol": 1,
+  "code": "checklist-block",
+  "name": "验收清单",
+  "description": "分组验收 / 检查清单：复选框解析、整体进度条与分组完成度",
+  "groupId": "dev",
+  "sortOrder": 56,
+  "enabled": true,
+  "dataContract": {
+    "fieldSchema": [
+      {
+        "key": "title",
+        "type": "string",
+        "label": "清单标题",
+        "hint": "如：上线前验收清单（可留空）",
+        "maxLength": 120,
+        "searchable": true
+      },
+      {
+        "key": "groups",
+        "type": "array",
+        "itemType": "object",
+        "label": "分组",
+        "hint": "每组：分组名 / 条目（每行一条，[x] 已完成、[ ] 待办、无前缀也按待办）",
+        "required": true,
+        "searchable": true,
+        "maxItems": 20,
+        "fields": [
+          {
+            "key": "title",
+            "label": "分组名",
+            "type": "string",
+            "maxLength": 80,
+            "searchable": true
+          },
+          {
+            "key": "items",
+            "label": "条目（每行 [x] / [ ]）",
+            "type": "text",
+            "multiline": true,
+            "maxLength": 4000,
+            "searchable": true
+          }
+        ]
+      }
+    ],
+    "fileSlots": [],
+    "specPrompt": "验收清单积木用 title 写总标题、groups 分组（title / items）；items 每行一条，已完成写 `[x] 条目`、待办写 `[ ] 条目`（或直接写条目视为待办）；适合上线检查、组件验收、交付自检。",
+    "sampleValues": {
+      "title": "组件上线前验收清单",
+      "groups": [
+        {
+          "title": "功能与交互",
+          "items": "[x] 默认态 / 禁用态 / 加载态均正常\n[x] 移动端与桌面端交互一致\n[ ] 键盘 Tab 可以遍历全部控件\n[ ] 空数据与错误状态有兜底文案"
+        },
+        {
+          "title": "无障碍与性能",
+          "items": "[x] 表单控件有关联的 label 或 aria-label\n[x] 装饰性图标标记 aria-hidden\n[ ] 图片与动效不会造成明显布局抖动\n[ ] 已适配 prefers-reduced-motion"
+        }
+      ]
+    }
+  }
+}

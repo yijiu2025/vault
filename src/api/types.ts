@@ -139,6 +139,12 @@ export interface VaultItem extends Omit<VaultItemSummary, 'mine' | 'cover'> {
   totalBytes: number;
   accessCount: number;
   createdAt?: string;
+  /** 审核状态：pending / approved / rejected */
+  reviewStatus?: string;
+  /** 审核意见（驳回原因 / 备注） */
+  reviewNote?: string;
+  /** 审核时间 */
+  reviewedAt?: string | null;
   /** 条目级文件视图（`vault_files`）；与 `blocks[].files`（槽位引用）不同源，勿混用 */
   files: VaultFile[];
   /** 积木位数据（blocks[] 是条目内容唯一载体）；每项的 files 是槽位引用 */
@@ -147,6 +153,35 @@ export interface VaultItem extends Omit<VaultItemSummary, 'mine' | 'cover'> {
   collection?: { id: number; name: string; depth: number } | null;
   /** 最小对象归属判据（详情/写入端点下发；能力码由 /permissions 下发，前端组合显隐） */
   permissions?: VaultItemPermissions;
+}
+
+/** 条目导出结果（Markdown / JSON） */
+export interface VaultExportResult {
+  format: 'md' | 'json';
+  filename: string;
+  mime: string;
+  content: string;
+  size: number;
+  embedImages: boolean;
+}
+
+/** 匿名只读分享链接记录（不含明文 token） */
+export interface VaultShare {
+  id: number;
+  tokenPrefix: string;
+  label: string;
+  expiresAt: string | null;
+  revokedAt: string | null;
+  accessCount: number;
+  active: boolean;
+  createdAt: string | null;
+}
+
+/** 创建分享链接结果（token 明文只返回一次） */
+export interface VaultShareCreateResult {
+  token: string;
+  share: VaultShare;
+  urlPath: string;
 }
 
 /** 建条目的入参（`POST /items`） */
@@ -229,6 +264,7 @@ export interface VaultTaxonomy {
     publicIdLength: number;
     maxBlockKeys?: number;
     maxStringLength?: number;
+    maxMarkdownLength?: number;
     maxArrayItems?: number;
     maxNestingDepth?: number;
   };
@@ -255,11 +291,20 @@ export interface VaultFieldSchema {
   label?: string;
   hint?: string;
   required?: boolean;
+  /** string/text/color/markdown 专用：长度上限 */
+  maxLength?: number;
   itemType?: string;
   /** array 专用：元素上限 */
   maxItems?: number;
-  /** array + itemType=object 专用：元素列结构 */
-  fields?: Array<{ key: string; label?: string; multiline?: boolean }>;
+  /** array + itemType=object 专用：元素列结构（可声明列类型与上限，用于校验与搜索） */
+  fields?: Array<{
+    key: string;
+    label?: string;
+    multiline?: boolean;
+    type?: string;
+    maxLength?: number;
+    searchable?: boolean;
+  }>;
   placeholder?: string;
   values?: string[];
   searchable?: boolean;
@@ -417,13 +462,22 @@ export interface VaultTemplateMetaField {
   default?: unknown;
   hint?: string;
   placeholder?: string;
+  /** string/text/color/markdown 专用：长度上限 */
+  maxLength?: number;
   values?: string[];
   /** array 专用：元素类型（object 时表单渲染为对象列表编辑器） */
   itemType?: string;
   /** array 专用：元素上限 */
   maxItems?: number;
   /** array + itemType=object 专用：元素列结构（缺省回落 title/prompt/hint 惯例） */
-  fields?: Array<{ key: string; label?: string; multiline?: boolean }>;
+  fields?: Array<{
+    key: string;
+    label?: string;
+    multiline?: boolean;
+    type?: string;
+    maxLength?: number;
+    searchable?: boolean;
+  }>;
 }
 
 export interface VaultTemplate extends VaultTemplateRecord {

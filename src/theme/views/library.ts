@@ -29,7 +29,7 @@ export interface LibraryTreeRow {
   coverType?: string;
   /** 封面显示位置（CSS `object-position`，如 `"50% 50%"`；仅图片型封面生效，空 = 居中） */
   coverPosition?: string;
-  /** 集合说明（纯文字，存 docMd 字段）；右键编辑时用现值回填 */
+  /** 集合说明（Markdown 原文，存 docMd 字段）；右键编辑时用现值回填 */
   docMd?: string;
 }
 /** 一张卡片（封面 URL 已解析好，版式不做 role 优先级判断） */

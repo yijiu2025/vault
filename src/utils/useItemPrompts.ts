@@ -75,7 +75,7 @@ export function useItemPrompts() {
     out.push('每个积木的数据分两半：`other`（结构化字段，进 fieldSchema 校验）与 `files`（文件引用）。');
     out.push('- other 的键必须全部落在该积木 fieldSchema 声明的 key 内，未声明键后端 400；');
     out.push('- 必填字段新建时必须给；更新时不能把必填字段清空成 ""；');
-    out.push('- 字符串 ≤ 8000 字、数组 ≤ 200 项、嵌套深度 ≤ 3 层，禁止 __proto__ / constructor / prototype 键；');
+    out.push('- 字符串 ≤ 8000 字（markdown 字段 ≤ 20000 字）、数组 ≤ 200 项、嵌套深度 ≤ 3 层，禁止 __proto__ / constructor / prototype 键；');
     out.push('- 文件不进 other：走 files 槽位（上传接口按 role 挂到条目，或建条目时传 files 引用）；');
     out.push('- 字段类型支持 string / text / number / boolean / color / enum / array / object / json / markdown。');
     out.push('每个积木的字段名与类型，直接看 GET /api/vault/v1/templates 返回的 fieldSchema，不要照抄别处的示例。');

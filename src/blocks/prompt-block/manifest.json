@@ -2,7 +2,7 @@
   "code": "prompt-block",
   "name": "提示词积木",
   "description": "展示一组给使用者复制走的提示词：详情页可见、可复制；AI 消费时直接采用 prompt 原文。统一走 items 列表，一条也是列表的一项。",
-  "groupId": "other",
+  "groupId": "content",
   "version": 3,
   "protocol": 1,
   "sortOrder": 100,
@@ -17,9 +17,19 @@
         "required": false,
         "maxItems": 20,
         "fields": [
-          { "key": "title", "label": "标题" },
-          { "key": "prompt", "label": "内容", "multiline": true },
-          { "key": "hint", "label": "说明" }
+          {
+            "key": "title",
+            "label": "标题"
+          },
+          {
+            "key": "prompt",
+            "label": "内容",
+            "multiline": true
+          },
+          {
+            "key": "hint",
+            "label": "说明"
+          }
         ],
         "placeholder": "每条 {\"title\":\"绘图提示词\",\"prompt\":\"…\",\"hint\":\"…\"}",
         "searchable": false

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 集合管理 · 只读预览弹窗（封面 + 说明 + 条目列表）
+ * 集合管理 · 只读预览弹窗（封面 + Markdown 说明 + 条目列表）
  *
  * 从 `standard/collections/index.vue` 迁出：打开时通过 `ctx.loadPreview(row)` 取条目，
  * 数据加载与封面破图兜底都在本组件内；跳库浏览由父级处理（`go-library`），
@@ -17,6 +17,7 @@ import { computed, onMounted, ref } from 'vue';
 import { createLogger } from 'wb-logkit';
 import { onMaskClick, onMaskPointerDown } from '@/utils/mask-click';
 import { coverImageStyle } from '@/utils/cover-editor';
+import MarkdownView from '@/blocks/markdown-block/MarkdownView.vue';
 import type { CollectionRow, CollectionsViewContext, PreviewItem } from '@/theme/views/collections';
 
 const log = createLogger('vault:collections-preview-dialog');
@@ -133,9 +134,9 @@ function goToLibrary(): void {
             <div v-else class="c-pv-cover__empty">默认流光封面</div>
           </div>
 
-          <!-- 集合说明：纯文字按原样显示（无说明不显示这块） -->
+          <!-- 集合说明：复用 Markdown 安全渲染器（无说明不显示这块） -->
           <div v-if="row.docMd" class="c-pv-doc">
-            <p class="c-pv-doc__text">{{ row.docMd }}</p>
+            <MarkdownView :source="row.docMd" show-toc />
           </div>
 
           <div class="c-pv-list">

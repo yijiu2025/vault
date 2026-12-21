@@ -8,16 +8,18 @@
  * @author yijiu2025
  * @since 2026-12-15（v3 全量重写，去旧类名与旧样式）
  */
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import BlockIcon from '@/components/BlockIcon.vue';
 import type { VaultBlock } from '@/api/types';
-import { blockSourceBadge, GROUP_OPTIONS } from '@/utils/template-display-utils';
+import { blockGroupLabel, blockGroupOrder, blockSourceBadge } from '@/utils/template-display-utils';
 
 const props = defineProps<{
   /** 当前要展示的积木（已按「显示已停用」筛选） */
   blocks: VaultBlock[];
   /** 全库积木（含停用）：仅用于空态判断是「库里没有」还是「筛选后没有」 */
   allBlocks: VaultBlock[];
+  /** 工具条搜索词（名称 / 编码 / 说明 / 分组标签） */
+  keyword: string;
   canManageBlocks: boolean;
   blockBusyCode: string | null;
 }>();
@@ -30,18 +32,58 @@ const emit = defineEmits<{
   blockRemove: [block: VaultBlock];
 }>();
 
-function groupLabel(groupId: string): string {
-  const g = String(groupId || '').trim();
-  if (!g || g === 'other') return '';
-  return GROUP_OPTIONS.find(o => o.value === g)?.label ?? g;
-}
-
 function isUninstalled(block: VaultBlock): boolean {
   return block.source === 'builtin' && !block.installed;
 }
 
 /** 空态文案：库里本来就没有 vs 只是被「显示已停用」筛掉了 */
 const filteredOutAll = computed(() => props.allBlocks.length > 0 && props.blocks.length === 0);
+
+/** 当前选中分类（all = 全部） */
+const activeGroup = ref('all');
+
+/** 关键字过滤（匹配名称 / 编码 / 说明 / 分组中文标签） */
+const searchFiltered = computed<VaultBlock[]>(() => {
+  const q = String(props.keyword || '').trim().toLowerCase();
+  if (!q) return props.blocks;
+  return props.blocks.filter(block => {
+    const hay = [block.name, block.code, block.description, blockGroupLabel(block.groupId)]
+      .map(part => String(part || ''))
+      .join('\n')
+      .toLowerCase();
+    return hay.includes(q);
+  });
+});
+
+/** 按分组聚合（分组顺序遵循 GROUP_OPTIONS，未知分组排最后） */
+const grouped = computed(() => {
+  const map = new Map<string, VaultBlock[]>();
+  for (const block of searchFiltered.value) {
+    const key = String(block.groupId || 'other').trim() || 'other';
+    if (!map.has(key)) map.set(key, []);
+    map.get(key)!.push(block);
+  }
+  return [...map.entries()]
+    .map(([id, blocks]) => ({ id, label: blockGroupLabel(id), order: blockGroupOrder(id), blocks }))
+    .sort((a, b) => a.order - b.order || a.label.localeCompare(b.label, 'zh-Hans-CN'));
+});
+
+/** 分类筛选按钮（含各分类数量） */
+const groupTabs = computed(() => grouped.value.map(group => ({ id: group.id, label: group.label, count: group.blocks.length })));
+
+watch(grouped, list => {
+  if (activeGroup.value !== 'all' && !list.some(group => group.id === activeGroup.value)) {
+    activeGroup.value = 'all';
+  }
+});
+
+/** 当前分类下要展示的分组 */
+const visibleSections = computed(() =>
+  activeGroup.value === 'all' ? grouped.value : grouped.value.filter(group => group.id === activeGroup.value)
+);
+
+/** 是否只是搜索 / 分类筛选后没有结果（不是库本身为空） */
+const noFilterMatch = computed(() => props.blocks.length > 0 && searchFiltered.value.length === 0);
 
 /** 新积木接入命令：复制给开发者直接运行 */
 const NEW_BLOCK_CMD = 'npm run blocks:new -- my-block';
@@ -78,78 +120,124 @@ async function copyGuideCommand(): Promise<void> {
     </template>
   </div>
 
-  <div v-else class="bc-grid">
-    <article v-for="block in blocks" :key="block.code" class="bc" :class="{ 'bc--off': !block.enabled }">
-      <header class="bc__head">
-        <span class="bc__mark" aria-hidden="true">
-          <BlockIcon :name="block.source === 'custom' ? 'boxes' : 'puzzle'" :size="18" />
-        </span>
-        <div class="bc__ident">
-          <h3 class="bc__name" :title="block.name">{{ block.name }}</h3>
-          <code class="bc__code" :title="block.code">{{ block.code }}</code>
-        </div>
-        <span class="bc__tag" :class="block.source === 'custom' ? 'bc__tag--custom' : 'bc__tag--builtin'">
-          {{ blockSourceBadge(block) }}
-        </span>
-      </header>
-
-      <p class="bc__desc">{{ block.description || '暂无介绍' }}</p>
-
-      <div v-if="groupLabel(block.groupId) || !block.enabled || isUninstalled(block)" class="bc__chips">
-        <span v-if="groupLabel(block.groupId)" class="bc__chip">分组 · {{ groupLabel(block.groupId) }}</span>
-        <span v-if="!block.enabled" class="bc__chip bc__chip--off">已停用</span>
-        <span v-if="isUninstalled(block)" class="bc__chip bc__chip--install">未安装</span>
+  <div v-else class="bc-wrap">
+    <div class="bc-bar">
+      <div class="bc-cats" role="tablist" aria-label="按分类筛选积木">
+        <button
+          type="button"
+          role="tab"
+          class="bc-cat"
+          :class="{ 'is-active': activeGroup === 'all' }"
+          :aria-selected="activeGroup === 'all'"
+          @click="activeGroup = 'all'"
+        >
+          全部 <span>{{ searchFiltered.length }}</span>
+        </button>
+        <button
+          v-for="tab in groupTabs"
+          :key="tab.id"
+          type="button"
+          role="tab"
+          class="bc-cat"
+          :class="{ 'is-active': activeGroup === tab.id }"
+          :aria-selected="activeGroup === tab.id"
+          @click="activeGroup = tab.id"
+        >
+          {{ tab.label }} <span>{{ tab.count }}</span>
+        </button>
       </div>
+      <span class="bc-result">
+        <template v-if="keyword.trim()">筛选出 {{ searchFiltered.length }} / {{ blocks.length }} 块</template>
+        <template v-else>共 {{ blocks.length }} 块 · {{ grouped.length }} 个分类</template>
+      </span>
+    </div>
 
-      <footer class="bc__foot">
-        <button
-          class="bc__btn"
-          type="button"
-          title="用假数据预览这块积木的渲染效果"
-          @click="emit('blockPreview', block)"
-        >
-          <BlockIcon name="eye" :size="14" /> 预览
-        </button>
+    <div v-if="noFilterMatch" class="bc-empty bc-empty--filter">
+      <span class="bc-empty__icon"><BlockIcon name="search" :size="24" /></span>
+      <strong>没有匹配的积木</strong>
+      <p>换个关键词试试，或清空搜索后查看全部分类。</p>
+    </div>
 
-        <button
-          v-if="isUninstalled(block)"
-          class="bc__btn bc__btn--primary"
-          type="button"
-          :disabled="!canManageBlocks || blockBusyCode === block.code"
-          @click="emit('blockInstall', block)"
-        >
-          安装
-        </button>
-        <button
-          v-else
-          class="bc__btn bc__btn--primary"
-          type="button"
-          :disabled="!canManageBlocks"
-          @click="emit('blockEdit', block)"
-        >
-          编辑
-        </button>
+    <div v-else class="bc-sections">
+      <section v-for="section in visibleSections" :key="section.id" class="bc-section">
+        <header class="bc-section__head">
+          <h2 class="bc-section__title">{{ section.label }}</h2>
+          <span class="bc-section__count">{{ section.blocks.length }} 块</span>
+        </header>
+        <div class="bc-grid">
+          <article v-for="block in section.blocks" :key="block.code" class="bc" :class="{ 'bc--off': !block.enabled }">
+            <header class="bc__head">
+              <span class="bc__mark" aria-hidden="true">
+                <BlockIcon :name="block.source === 'custom' ? 'boxes' : 'puzzle'" :size="18" />
+              </span>
+              <div class="bc__ident">
+                <h3 class="bc__name" :title="block.name">{{ block.name }}</h3>
+                <code class="bc__code" :title="block.code">{{ block.code }}</code>
+              </div>
+              <span class="bc__tag" :class="block.source === 'custom' ? 'bc__tag--custom' : 'bc__tag--builtin'">
+                {{ blockSourceBadge(block) }}
+              </span>
+            </header>
 
-        <button
-          v-if="block.installed"
-          class="bc__btn"
-          type="button"
-          :disabled="!canManageBlocks || blockBusyCode === block.code"
-          @click="emit('blockToggle', block)"
-        >
-          {{ block.enabled ? '停用' : '启用' }}
-        </button>
-        <button
-          v-if="block.installed"
-          class="bc__btn bc__btn--danger"
-          type="button"
-          :disabled="!canManageBlocks || blockBusyCode === block.code"
-          @click="emit('blockRemove', block)"
-        >
-          {{ block.source === 'builtin' ? '卸载' : '删除' }}
-        </button>
-      </footer>
-    </article>
+            <p class="bc__desc">{{ block.description || '暂无介绍' }}</p>
+
+            <div v-if="!block.enabled || isUninstalled(block)" class="bc__chips">
+              <span v-if="!block.enabled" class="bc__chip bc__chip--off">已停用</span>
+              <span v-if="isUninstalled(block)" class="bc__chip bc__chip--install">未安装</span>
+            </div>
+
+            <footer class="bc__foot">
+              <button
+                class="bc__btn"
+                type="button"
+                title="用假数据预览这块积木的渲染效果"
+                @click="emit('blockPreview', block)"
+              >
+                <BlockIcon name="eye" :size="14" /> 预览
+              </button>
+
+              <button
+                v-if="isUninstalled(block)"
+                class="bc__btn bc__btn--primary"
+                type="button"
+                :disabled="!canManageBlocks || blockBusyCode === block.code"
+                @click="emit('blockInstall', block)"
+              >
+                安装
+              </button>
+              <button
+                v-else
+                class="bc__btn bc__btn--primary"
+                type="button"
+                :disabled="!canManageBlocks"
+                @click="emit('blockEdit', block)"
+              >
+                编辑
+              </button>
+
+              <button
+                v-if="block.installed"
+                class="bc__btn"
+                type="button"
+                :disabled="!canManageBlocks || blockBusyCode === block.code"
+                @click="emit('blockToggle', block)"
+              >
+                {{ block.enabled ? '停用' : '启用' }}
+              </button>
+              <button
+                v-if="block.installed"
+                class="bc__btn bc__btn--danger"
+                type="button"
+                :disabled="!canManageBlocks || blockBusyCode === block.code"
+                @click="emit('blockRemove', block)"
+              >
+                {{ block.source === 'builtin' ? '卸载' : '删除' }}
+              </button>
+            </footer>
+          </article>
+        </div>
+      </section>
+    </div>
   </div>
 
   <details v-if="canManageBlocks" class="bc-guide">
@@ -227,6 +315,118 @@ async function copyGuideCommand(): Promise<void> {
   background: var(--mauth-surface-3);
   font-family: var(--font-mono);
   font-size: 11px;
+}
+
+.bc-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.bc-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--mauth-border);
+  border-radius: var(--mauth-radius);
+  background: var(--mauth-surface);
+  box-shadow: 0 1px 2px var(--mauth-shadow-color);
+}
+
+.bc-cats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.bc-cat {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 29px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--mauth-text-mid);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s,
+    border-color 0.15s,
+    color 0.15s;
+}
+
+.bc-cat span {
+  color: var(--mauth-text-faint);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bc-cat:hover {
+  background: var(--mauth-surface-2);
+  color: var(--mauth-text);
+}
+
+.bc-cat.is-active {
+  border-color: color-mix(in srgb, var(--mauth-primary) 40%, var(--mauth-border));
+  background: color-mix(in srgb, var(--mauth-primary) 10%, var(--mauth-surface));
+  color: color-mix(in srgb, var(--mauth-primary) 88%, var(--mauth-text));
+  font-weight: 600;
+}
+
+.bc-cat.is-active span {
+  color: color-mix(in srgb, var(--mauth-primary) 70%, var(--mauth-text-faint));
+}
+
+.bc-result {
+  color: var(--mauth-text-faint);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.bc-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.bc-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.bc-section__head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--mauth-border);
+}
+
+.bc-section__title {
+  margin: 0;
+  color: var(--mauth-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.bc-section__count {
+  color: var(--mauth-text-faint);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bc-empty--filter {
+  padding: 40px 20px;
 }
 
 .bc-grid {

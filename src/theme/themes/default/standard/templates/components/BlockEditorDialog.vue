@@ -150,14 +150,16 @@ function setEnabled(value: boolean): void {
               />
             </label>
             <label class="field">
-              <span>分组（选填，留空=默认）</span>
+              <span>分组（选填，留空=other）</span>
               <input
                 :value="draft.groupId"
                 class="input"
-                placeholder="手输分组 id，如 visual / doc"
+                placeholder="content / media / layout / doc / dev / video / other"
                 @input="setField('groupId', ($event.target as HTMLInputElement).value)"
               />
-              <em class="tpl-field-tip">只是给积木归类方便查找，留空即默认分组</em>
+              <em class="tpl-field-tip">
+                内容基础 content · 媒体与文件 media · 版式与视觉 layout · 文档与说明 doc · 开发与规范 dev · 视频创作 video · 其他 other
+              </em>
             </label>
             <label class="field">
               <span>排序权重</span>

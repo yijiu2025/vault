@@ -56,8 +56,10 @@ function extOf(name: string, mime: string): string {
   return fromMime.slice(0, 4);
 }
 
-/** 类型列文案：优先可读 MIME（去参数、去厂商前缀），兜底扩展名 */
+/** 类型列文案：优先可读 MIME（去参数、去厂商前缀），兜底扩展名；.md 即使被嗅探为 text/plain 也显示 Markdown */
 function typeLabelOf(_name: string, mime: string, ext: string): string {
+  const e = String(ext || '').toLowerCase();
+  if (e === 'md' || e === 'markdown') return 'Markdown';
   const raw = String(mime || '')
     .split(';')[0]
     .trim();
@@ -96,7 +98,7 @@ function toneOf(ext: string, mime: string): Tone {
   const e = String(ext || '').toLowerCase();
   const m = String(mime || '').toLowerCase();
   if (
-    ['pdf', 'md', 'txt', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'rtf'].includes(e) ||
+    ['pdf', 'md', 'markdown', 'txt', 'doc', 'docx', 'xls', 'xlsx', 'ppt', 'pptx', 'rtf'].includes(e) ||
     m.includes('pdf') ||
     m.startsWith('text/')
   )

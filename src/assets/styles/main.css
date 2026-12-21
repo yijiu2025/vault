@@ -95,6 +95,42 @@ p {
   outline-offset: 2px;
 }
 
+/* ── 滚动条（全站统一） ──────────────────────────────────────────────────
+ * 细条 + 透明轨道：静息时若隐若现（滑块 14% 透明度），悬停加深到 30%。
+ * 颜色跟 --mauth-text 混色，深浅主题自适应。刻意隐藏的局部（顶栏导航等）
+ * 用更高优先级的选择器写 display:none / scrollbar-width:none，不受影响。
+ */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--mauth-text) 14%, transparent) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--mauth-text) 14%, transparent);
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: color-mix(in srgb, var(--mauth-text) 30%, transparent);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
 /* ThemeRoot 用的三个工具类（skinsuite 渲染的壳依赖它们的语义） */
 .min-h-screen {
   min-height: 100vh;

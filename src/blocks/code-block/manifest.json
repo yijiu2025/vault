@@ -1,0 +1,76 @@
+{
+  "version": 1,
+  "protocol": 1,
+  "code": "code-block",
+  "name": "代码片段",
+  "description": "多文件代码片段展示：文件标签切换、语言高亮、行号、复制与说明；与媒体演示积木搭配构成「预览 + 源码」",
+  "groupId": "dev",
+  "sortOrder": 45,
+  "enabled": true,
+  "dataContract": {
+    "fieldSchema": [
+      {
+        "key": "files",
+        "type": "array",
+        "itemType": "object",
+        "label": "代码文件",
+        "hint": "每个文件一项：文件名 / 语言 / 代码 / 说明；多文件按标签切换",
+        "required": true,
+        "searchable": true,
+        "maxItems": 12,
+        "fields": [
+          {
+            "key": "name",
+            "label": "文件名",
+            "type": "string",
+            "maxLength": 80
+          },
+          {
+            "key": "language",
+            "label": "语言",
+            "type": "string",
+            "maxLength": 24
+          },
+          {
+            "key": "code",
+            "label": "代码",
+            "type": "text",
+            "multiline": true,
+            "maxLength": 8000
+          },
+          {
+            "key": "note",
+            "label": "说明",
+            "type": "string",
+            "maxLength": 200,
+            "searchable": true
+          }
+        ]
+      }
+    ],
+    "fileSlots": [],
+    "specPrompt": "代码片段积木用 files 保存多份源码文件（name / language / code / note）；每项只放一个文件，不要把多个文件混在一段 code 里；language 使用简短标识（js/ts/html/css/json/bash/python/sql/yaml/vue 等）用于高亮；适合保存组件源码、交互脚本、样式片段。",
+    "sampleValues": {
+      "files": [
+        {
+          "name": "index.html",
+          "language": "html",
+          "code": "<div class=\"demo-card\">\n  <span class=\"demo-dot\"></span>\n  <strong>Hello Vault</strong>\n</div>",
+          "note": "页面结构"
+        },
+        {
+          "name": "style.css",
+          "language": "css",
+          "code": ".demo-card {\n  display: flex;\n  align-items: center;\n  gap: 10px;\n  padding: 16px;\n  border-radius: 12px;\n  background: #fff;\n}\n.demo-dot {\n  width: 10px;\n  height: 10px;\n  border-radius: 50%;\n  background: #4f46e5;\n}",
+          "note": "卡片样式"
+        },
+        {
+          "name": "main.js",
+          "language": "js",
+          "code": "const card = document.querySelector('.demo-card');\ncard?.addEventListener('click', () => {\n  card.classList.toggle('is-active');\n});",
+          "note": "点击交互"
+        }
+      ]
+    }
+  }
+}

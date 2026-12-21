@@ -17,6 +17,8 @@ defineProps<{
   statTemplates: number;
   statBlocks: number;
   keyword: string;
+  /** 积木库搜索词（与模板搜索词分开，避免切换视图串词） */
+  blockKeyword: string;
   showDisabled: boolean;
   showDisabledBlocks: boolean;
   refreshing: boolean;
@@ -25,6 +27,7 @@ defineProps<{
 const emit = defineEmits<{
   (e: 'update:workbenchTab', value: 'templates' | 'blocks'): void;
   (e: 'update:keyword', value: string): void;
+  (e: 'update:blockKeyword', value: string): void;
   (e: 'update:showDisabled', value: boolean): void;
   (e: 'update:showDisabledBlocks', value: boolean): void;
   /** 刷新当前视图数据 */
@@ -34,6 +37,9 @@ const emit = defineEmits<{
 /** 包装 emit 以便模板里直接 v-model（解构 props 后不能直接赋值） */
 function setKeyword(value: string): void {
   emit('update:keyword', value);
+}
+function setBlockKeyword(value: string): void {
+  emit('update:blockKeyword', value);
 }
 function setShowDisabled(value: boolean): void {
   emit('update:showDisabled', value);
@@ -97,6 +103,20 @@ function onToggleDisabledBlocks(event: Event): void {
           placeholder="搜索模板名、编码或说明"
           aria-label="搜索模板名、编码或说明"
           @input="setKeyword(($event.target as HTMLInputElement).value)"
+        />
+      </label>
+
+      <label v-if="workbenchTab === 'blocks'" class="tw-search">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m20 20-3.3-3.3"></path>
+        </svg>
+        <input
+          :value="blockKeyword"
+          type="search"
+          placeholder="搜索积木名、编码、说明或分组"
+          aria-label="搜索积木名、编码、说明或分组"
+          @input="setBlockKeyword(($event.target as HTMLInputElement).value)"
         />
       </label>
 

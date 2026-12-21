@@ -131,6 +131,7 @@ function createPreviewContext(input: PreviewContextInput): ItemViewContext {
     item,
     loading,
     error,
+    openShare: () => undefined,
     // 视角由 ownerView 驱动：创作者视角有权限码、访客视角无权限码
     hasPermission,
     previewMode,
@@ -324,24 +325,34 @@ function previewItemSample(block: VaultBlock): {
  *
  * 假条目数据完全来自该积木的 `sampleValues`（JSON 样例）或契约派生：
  * 示例文件 = `sampleValues.files`，积木 other = 其余样例字段；真实展示组件拿到
- * 与详情页同构的 ctx，视角由 `options.view` 决定（默认创作者视角：操作按钮照常渲染；访客视角隐藏操作入口），组件内不做预览特判。`
+ * 与详情页同构的 ctx，视角由 `options.view` 决定（默认创作者视角：操作按钮照常渲染；访客视角隐藏操作入口），组件内不做预览特判。
+ *
+ * `options.role`：多文件槽积木按槽位三选一预览时只保留该 role 的示例文件
+ * （如媒体展示的 图片 / 视频 / HTML 分槽预览）；不传 = 全部示例文件。
  *
  * @param block 积木定义（含 sampleValues / fileSlots / fieldSchema）
- * @param options.view 预览视角（默认创作者视角；访客视角隐藏操作入口）
+ * @param options.view 预览视角（默认创作者视角：操作按钮照常渲染；访客视角隐藏操作入口）
+ * @param options.role 只保留该 role 的示例文件（多槽位三选一预览用；缺省全部）
  * @returns 可直接喂给积木展示组件的 ItemViewContext
  */
-export function buildBlockPreviewContext(block: VaultBlock, options: { view?: PreviewView } = {}): ItemViewContext {
+export function buildBlockPreviewContext(
+  block: VaultBlock,
+  options: { view?: PreviewView; role?: string } = {}
+): ItemViewContext {
   const data = buildPreviewData(block);
   const itemSample = previewItemSample(block);
-  const files: VaultFile[] = data.files.map((f, i) => ({
-    role: f.role,
-    index: i,
-    name: f.name,
-    mime: f.mime,
-    size: f.size,
-    url: f.url || '',
-    updatedAt: f.updatedAt || PREVIEW_UPDATED_AT
-  }));
+  const roleFilter = String(options.role || '');
+  const files: VaultFile[] = data.files
+    .filter(f => !roleFilter || f.role === roleFilter)
+    .map((f, i) => ({
+      role: f.role,
+      index: i,
+      name: f.name,
+      mime: f.mime,
+      size: f.size,
+      url: f.url || '',
+      updatedAt: f.updatedAt || PREVIEW_UPDATED_AT
+    }));
   const blockFiles = files.map(f => ({ ...f }));
   const totalBytes = files.reduce((sum, f) => sum + (Number(f.size) || 0), 0);
   const code = String(block.code || '');
