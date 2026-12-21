@@ -25,7 +25,7 @@
 | `media` | 媒体与文件 | media-block、file-block |
 | `layout` | 版式与视觉 | layout-structure、design-tokens、motion-block、motion-glossary |
 | `doc` | 文档与说明 | markdown-block、steps-block、faq-block、changelog-block、links-block |
-| `dev` | 开发与规范 | code-block、props-table、compare-block、diff-block、checklist-block |
+| `dev` | 开发与规范 | code-block、props-table、compare-block、diff-block、checklist-block、github-project |
 | `video` | 视频创作 | workflow-block、crew-block、storyboard-block、scorecard-block、principles-block |
 | `other` | 其他 | 自定义积木默认兜底 |
 `index.vue` / `edit.vue` 按目录自动发现；manifest 无需写 `ui` / `renderer` / `editor` / `display` 等旧 UI 兜底字段，注册表只用 `blocks/index.ts` 的 `FALLBACK` 兜底元数据。
