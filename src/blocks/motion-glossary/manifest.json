@@ -5,7 +5,7 @@
   "name": "动效词典",
   "description": "动效名称词典：按分类展示中文名 / 英文术语 / 画面描述 / 跟 AI 怎么说 / 典型参数，支持分组切换、搜索与一键复制提示语",
   "groupId": "layout",
-  "sortOrder": 55,
+  "sortOrder": 44,
   "enabled": true,
   "dataContract": {
     "fieldSchema": [

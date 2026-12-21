@@ -22,7 +22,7 @@
 | groupId | 名称 | 内置积木 |
 | --- | --- | --- |
 | `content` | 内容基础 | content-head、prompt-block |
-| `media` | 媒体与文件 | media-block、file-block |
+| `media` | 媒体与文件 | media-block、gallery-block、file-block |
 | `layout` | 版式与视觉 | layout-structure、design-tokens、motion-block、motion-glossary |
 | `doc` | 文档与说明 | markdown-block、steps-block、faq-block、changelog-block、links-block |
 | `dev` | 开发与规范 | code-block、props-table、compare-block、diff-block、checklist-block、github-project、skill-catalog |

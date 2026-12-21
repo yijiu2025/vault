@@ -77,16 +77,10 @@ const MODES = [
   { slot: 'html', label: 'HTML', icon: 'M8 6l-5 6 5 6M16 6l5 6-5 6' }
 ] as const;
 
-/** 当前激活的模式（槽位 key）；默认第一个有文件的槽，都没有则选「图片」 */
-const activeMode = ref<string>(
+/** 用户点击选择的模式（槽位 key）；实际生效模式见 effectiveMode */
+const pickedMode = ref<string>(
   MODES.find(mode => props.group.slots.find(s => s.key === mode.slot)?.files.length)?.slot ?? MODES[0].slot
 );
-
-/** 当前激活槽位（找不到时回落到第一个槽，保证永远有上传区） */
-const activeSlot = computed<BlockEditSlot | undefined>(() => {
-  const found = props.group.slots.find(slot => slot.key === activeMode.value);
-  return found ?? props.group.slots[0];
-});
 
 /** 槽位已选文件数（模式按钮角标用） */
 function slotCount(slotKey: string): number {
@@ -94,6 +88,24 @@ function slotCount(slotKey: string): number {
 }
 
 const hasFiles = computed(() => props.group.slots.some(slot => slot.files.length > 0));
+
+/** 已有文件的模式（三选一的唯一占用槽）；无文件时为空 */
+const occupiedMode = computed(() => MODES.find(mode => slotCount(mode.slot) > 0)?.slot ?? '');
+
+/** 当前生效模式：一旦某个槽有文件就锁定它，避免隐藏的第二个槽被继续追加文件 */
+const effectiveMode = computed(() => occupiedMode.value || pickedMode.value);
+
+/** 选择模式：只有当前没有任何文件时才允许切换（三选一：先移除当前模式文件再换） */
+function selectMode(slotKey: string): void {
+  if (hasFiles.value && slotKey !== effectiveMode.value) return;
+  pickedMode.value = slotKey;
+}
+
+/** 当前激活槽位（找不到时回落到第一个槽，保证永远有上传区） */
+const activeSlot = computed<BlockEditSlot | undefined>(() => {
+  const found = props.group.slots.find(slot => slot.key === effectiveMode.value);
+  return found ?? props.group.slots[0];
+});
 </script>
 
 <template>
@@ -104,11 +116,13 @@ const hasFiles = computed(() => props.group.slots.some(slot => slot.files.length
         v-for="mode in MODES"
         :key="mode.slot"
         class="med__mode"
-        :class="{ 'is-active': activeMode === mode.slot }"
+        :class="{ 'is-active': effectiveMode === mode.slot }"
         type="button"
         role="tab"
-        :aria-selected="activeMode === mode.slot"
-        @click="activeMode = mode.slot"
+        :aria-selected="effectiveMode === mode.slot"
+        :disabled="hasFiles && effectiveMode !== mode.slot"
+        :title="hasFiles && effectiveMode !== mode.slot ? '一次只能展示一种媒体类型，请先移除当前模式的文件' : undefined"
+        @click="selectMode(mode.slot)"
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path :d="mode.icon" />
@@ -117,6 +131,10 @@ const hasFiles = computed(() => props.group.slots.some(slot => slot.files.length
         <span v-if="slotCount(mode.slot)" class="med__mode-badge">{{ slotCount(mode.slot) }}</span>
       </button>
     </div>
+
+    <p v-if="hasFiles" class="med__lock-tip">
+      已选择「{{ MODES.find(mode => mode.slot === effectiveMode)?.label }}」模式：媒体展示积木一次只能展示一种媒体类型，如需更换请先移除当前文件。
+    </p>
 
     <!-- 第二步：当前模式的上传区 -->
     <div
@@ -197,7 +215,7 @@ const hasFiles = computed(() => props.group.slots.some(slot => slot.files.length
     </div>
 
     <p v-if="!hasFiles" class="med__empty-tip">
-      先选模式（图片 / 视频 / HTML），再上传内容。图片可多选，≥3 张展示时自动走封面流；HTML 片段会以沙箱 iframe 演示。选择后暂存，点保存才上传。
+      三选一：先选模式（图片 / 视频 / HTML），再上传内容；一个积木只能放一种媒体类型。图片可多选，≥3 张展示时自动走封面流；HTML 片段会以沙箱 iframe 演示。选择后暂存，点保存才上传。
     </p>
   </div>
 </template>
@@ -240,6 +258,11 @@ const hasFiles = computed(() => props.group.slots.some(slot => slot.files.length
   background: color-mix(in srgb, var(--mauth-primary) 14%, transparent);
   color: var(--mauth-primary);
   font-weight: 600;
+}
+
+.med__mode:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
 }
 
 .med__mode svg {
@@ -517,6 +540,12 @@ const hasFiles = computed(() => props.group.slots.some(slot => slot.files.length
   margin: 0;
   font-size: 11.5px;
   color: var(--mauth-text-faint);
+}
+
+.med__lock-tip {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--mauth-text-mid);
 }
 
 .med__input {

@@ -60,17 +60,24 @@ const mediaSamples: FakeFile[] = [
   { role: 'media-html', index: 0, name: '交互演示.html', mime: 'text/html', size: 8192, url: htmlData('交互演示') }
 ];
 
-const fakeFiles: FakeFile[] = [...imageFiles, ...mediaSamples];
+/** 三选一预览：只喂当前所选模式的文件（与真实媒体积木一致） */
+type PreviewMode = 'images' | 'videos' | 'html';
+const mode = ref<PreviewMode>('images');
+const fakeFiles = computed<FakeFile[]>(() => {
+  if (mode.value === 'images') return imageFiles;
+  if (mode.value === 'videos') return mediaSamples.filter(f => f.role === 'media-video');
+  return mediaSamples.filter(f => f.role === 'media-html');
+});
 
-const item = ref({
+const item = computed(() => ({
   publicId: 'PREVIEW000',
   title: '媒体展示积木预览',
   summary: '',
   tags: [],
-  files: fakeFiles,
-  blocks: [{ code: 'media-block', name: '媒体展示', other: {}, files: fakeFiles }],
+  files: fakeFiles.value,
+  blocks: [{ code: 'media-block', name: '媒体展示', other: {}, files: fakeFiles.value }],
   permissions: { owned: true }
-});
+}));
 
 const ctx = {
   item,
@@ -82,22 +89,27 @@ const ctx = {
   editing: ref(false),
   removingKey: ref(''),
   removeFile: async (key: string) => {
-    // 预览桩：模拟删除（延迟 800ms 展示按钮禁用态）
+    // 预览桩：模拟删除（延迟 800ms 展示按钮禁用态）；假数据数组按模式共享，直接过滤
     await new Promise(r => setTimeout(r, 800));
-    item.value = {
-      ...item.value,
-      files: item.value.files.filter(f => `${f.role}#${f.index}` !== key)
-    };
+    const target = mode.value === 'images' ? imageFiles : mediaSamples;
+    for (let i = target.length - 1; i >= 0; i -= 1) {
+      if (`${target[i].role}#${target[i].index}` === key) target.splice(i, 1);
+    }
   }
 } as unknown as ItemViewContext;
 
-const count = computed(() => fakeFiles.length);
+const count = computed(() => fakeFiles.value.length);
 </script>
 
 <template>
   <div style="max-width: 1080px; margin: 0 auto; padding: 32px 24px;">
     <div class="panel">
-      <MediaBlock :ctx="ctx" :config="{}" />
+      <div style="display: flex; gap: 8px; padding: 16px 16px 0">
+        <button type="button" :class="{ on: mode === 'images' }" @click="mode = 'images'">图片</button>
+        <button type="button" :class="{ on: mode === 'videos' }" @click="mode = 'videos'">视频</button>
+        <button type="button" :class="{ on: mode === 'html' }" @click="mode = 'html'">HTML</button>
+      </div>
+      <MediaBlock :ctx="ctx as unknown as ItemViewContext" :config="{}" />
     </div>
   </div>
 </template>
@@ -113,6 +125,19 @@ body {
   background: #ffffff;
   border: 1px solid #dde1e6;
   border-radius: 16px;
+  overflow: hidden;
+}
+.panel button {
+  padding: 6px 14px;
+  border: 1px solid #dde1e6;
+  border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+}
+.panel button.on {
+  background: #4f46e5;
+  border-color: #4f46e5;
+  color: #fff;
 }
 /* --mauth-* 令牌桩（浅色） */
 :root {

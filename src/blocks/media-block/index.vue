@@ -89,6 +89,13 @@ const images = computed(() => media.value.filter(row => row.kind === 'image'));
 const videos = computed(() => media.value.filter(row => row.kind === 'video'));
 const htmls = computed(() => media.value.filter(row => row.kind === 'html'));
 
+/**
+ * 严格三选一：一个积木实例只展示一种媒体类型（图片 / 视频 / HTML）。
+ * 服务端已禁止混传 media-* 角色；这里仍做一次确定性收敛，兼容历史混合数据
+ * （按服务端返回顺序取第一个媒体类型，绝不把多类内容同时渲染出来）。
+ */
+const activeKind = computed<MediaKind | null>(() => media.value[0]?.kind ?? null);
+
 /* ── 舞台 + 流（旧版 preview 区同构：四版式、倒影卡、胶囊、缩略图带） ────── */
 
 /** 版式：模板积木位 config.flow 可配；默认 coverflow（图片 < 3 张时回落网格，大图不至于空转） */
@@ -210,7 +217,7 @@ function step(dir: number): void {
 /** 滚轮切换：横/竖向取大者，阈值 12 + 220ms 节流（与旧版一致）；编辑 / 灯箱期间不抢 */
 let wheelLock = false;
 function onFlowWheel(event: WheelEvent): void {
-  if (lightboxActive.value != null || props.ctx.editing.value) return;
+  if (activeKind.value !== 'image' || lightboxActive.value != null || props.ctx.editing.value) return;
   event.preventDefault();
   if (wheelLock) return;
   const delta = Math.abs(event.deltaX) > Math.abs(event.deltaY) ? event.deltaX : event.deltaY;
@@ -235,7 +242,7 @@ function onTouchEnd(event: TouchEvent): void {
 
 /** 键盘切换：全局监听，但输入焦点在表单控件、编辑弹窗打开或灯箱开着时不抢按键（旧版同款守卫） */
 function onKey(event: KeyboardEvent): void {
-  if (!images.value.length || lightboxActive.value != null || props.ctx.editing.value) return;
+  if (activeKind.value !== 'image' || !images.value.length || lightboxActive.value != null || props.ctx.editing.value) return;
   const target = event.target as HTMLElement | null;
   if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
   if (event.key === 'ArrowLeft') step(-1);
@@ -296,7 +303,7 @@ async function onDeleteRow(row: MediaRow): Promise<void> {
 <template>
   <section class="mb">
     <!-- 空态占位：三个槽位都没文件时显示「暂无文件，待上传」，不让积木变成一片空白 -->
-    <div v-if="!images.length && !videos.length && !htmls.length" class="mb__empty">
+    <div v-if="!media.length" class="mb__empty">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect x="3" y="4" width="18" height="16" rx="2" />
         <circle cx="9" cy="10" r="1.6" />
@@ -305,8 +312,8 @@ async function onDeleteRow(row: MediaRow): Promise<void> {
       <span>{{ canUpload ? '暂无文件，待上传' : '暂无文件' }}</span>
     </div>
 
-    <!-- 图片区：舞台 + 流（旧版 preview 区同构，无小节标题一体化） -->
-    <div v-if="images.length" class="mb__section">
+    <!-- 图片区：舞台 + 流（旧版 preview 区同构，无小节标题一体化）；严格三选一，仅激活图片模式时渲染 -->
+    <div v-if="activeKind === 'image'" class="mb__section">
       <div class="cf">
         <!-- 🔴 舞台必须有确定高度：3D 卡是绝对定位的，撑不开父级；overflow 裁掉卡外倒影 -->
         <div
@@ -408,8 +415,8 @@ async function onDeleteRow(row: MediaRow): Promise<void> {
       </div>
     </div>
 
-    <!-- 视频区：舞台卡（16:9 播放器 + 右上删除 + 居中文件名） -->
-    <div v-if="videos.length" class="mb__section">
+    <!-- 视频区：舞台卡（16:9 播放器 + 右上删除 + 居中文件名）；严格三选一 -->
+    <div v-if="activeKind === 'video'" class="mb__section">
       <div class="mb__videos">
         <figure v-for="row in videos" :key="row.key" class="mb__video">
           <div class="mb__stage">
@@ -440,8 +447,8 @@ async function onDeleteRow(row: MediaRow): Promise<void> {
       </div>
     </div>
 
-    <!-- HTML 区：舞台卡（16:9 沙箱 iframe + 右上删除 + 居中文件名） -->
-    <div v-if="htmls.length" class="mb__section">
+    <!-- HTML 区：舞台卡（16:9 沙箱 iframe + 右上删除 + 居中文件名）；严格三选一 -->
+    <div v-if="activeKind === 'html'" class="mb__section">
       <div class="mb__frames">
         <figure v-for="row in htmls" :key="row.key" class="mb__frame">
           <div class="mb__stage mb__stage--frame">

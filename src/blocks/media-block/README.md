@@ -1,6 +1,6 @@
 # media-block · 媒体展示积木
 
-展示图片 / 动图 / 视频 / HTML 片段的展示积木。编辑时按类型分槽上传，上传前先暂存，点保存才落库。
+展示图片 / 动图 / 视频 / HTML 片段的展示积木。**严格三选一**：编辑时先选模式（图片 / 视频 / HTML）再上传，一个积木实例只能放一种媒体类型；需要同时展示截图与 HTML / 视频演示时，截图请改用独立的 `gallery-block`（`role=gallery-image`）。上传前先暂存，点保存才落库。
 
 ## 文件
 
@@ -13,7 +13,8 @@
 
 ## 数据契约
 
-- 只收本积木槽位的**专属 role**（`media-image` / `media-video` / `media-html`）：通用 role（API 误传的 image/video/html）、文件积木 role=attachment、封面 role=cover 都不进本积木——role 用专属值防止误传撞车；
+- **三选一（强制）**：同一积木实例只能存在 `media-image` / `media-video` / `media-html` 其中一种 role；前端编辑器在某个模式已有文件时锁定其它模式（先移除当前文件才能切换），展示端也只渲染一种媒体类型（兼容历史混合数据时按服务端顺序取第一个媒体类型），服务端 `file.service.upload` 在已有其它媒体 role 时直接 400 拒绝混传；
+- 只收本积木槽位的**专属 role**（`media-image` / `media-video` / `media-html`）：通用 role（API 误传的 image/video/html）、文件积木 role=attachment、封面 role=cover、图集积木 role=gallery-image 都不进本积木——role 用专属值防止误传撞车；
 - `images`：`role=media-image`，`image/*`，多选 → 详情按 `index` 排序；
 - `videos`：`role=media-video`，`video/*`，多选 → 内嵌 `<video controls>`；
 - `html`：`role=media-html`，`text/html`，多选 → 沙箱 `<iframe sandbox="allow-scripts">`。
