@@ -23,7 +23,7 @@
 | --- | --- | --- |
 | `content` | 内容基础 | content-head、prompt-block |
 | `media` | 媒体与文件 | media-block、file-block |
-| `layout` | 版式与视觉 | layout-structure、design-tokens、motion-block |
+| `layout` | 版式与视觉 | layout-structure、design-tokens、motion-block、motion-glossary |
 | `doc` | 文档与说明 | markdown-block、steps-block、faq-block、changelog-block、links-block |
 | `dev` | 开发与规范 | code-block、props-table、compare-block、diff-block、checklist-block |
 | `video` | 视频创作 | workflow-block、crew-block、storyboard-block、scorecard-block、principles-block |
