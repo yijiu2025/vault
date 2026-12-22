@@ -2,19 +2,16 @@
 /**
  * 图集展示积木 · 纯展示组件（封面流版）
  *
- * 图片来自 role=gallery-image 的文件（按服务端 index 顺序）；卡片信息来自
- * `other.items`（与图片按顺序一一对应）：title / desc / tags / url。
- *   · 封面流：3D 舞台 + 环形取邻（首尾相接）+ 倒影卡 + 缩略图带，点击激活卡进灯箱；
- *   · tags 用 / 或逗号分隔，支持多个标签；顶部按标签生成分类筛选，一张卡片可出现在多个分类；
- *   · url 支持站内 /item/<publicId> 与 http/https 外链（其它协议不渲染）；
- *   · 未填写 items / title / subtitle 时退化为纯图片封面流（兼容旧条目）；
- *   · 删除判据同文件积木（owned + vault:item:delete + 非预览模式）。
+ * 图片来自 role=gallery-image 的文件（按服务端 index 顺序），采用封面流：
+ * 3D 舞台 + 倒影卡 + 环形取邻 + 缩略图带，点击激活卡进灯箱。
+ * 纯图片展示，不读 other 字段（无标题 / 描述 / 标签 / 链接）。
+ * 删除判据同文件积木（owned + vault:item:delete + 非预览模式）。
  *
  * 与 media-block 的 media-image 使用不同专属 role，互不相通：
  * 需要同时展示截图与 HTML / 视频时，截图放本积木、演示放 media-block。
  *
  * @author yijiu2025
- * @since 2026-12-22（v2：封面流 + 分类标签 / 卡片信息 / 链接）
+ * @since 2026-12-22（v3：纯图片封面流）
  */
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import type { ItemViewContext } from '@/theme/views/item';
@@ -31,32 +28,11 @@ const props = defineProps<{
 
 /** 本积木专属 role（与 manifest.fileSlots 声明一致，防误传撞车） */
 const GALLERY_ROLE = 'gallery-image';
-const BLOCK_CODE = 'gallery-block';
 
 interface GalleryImage {
   key: string;
   name: string;
   url: string;
-}
-
-interface CardMeta {
-  title: string;
-  desc: string;
-  tags: string[];
-  rawUrl: string;
-  link: { href: string; external: boolean } | null;
-}
-
-interface GalleryCard {
-  key: string;
-  image: GalleryImage | null;
-  imageIndex: number | null;
-  title: string;
-  desc: string;
-  tags: string[];
-  rawUrl: string;
-  link: CardMeta['link'];
-  initial: string;
 }
 
 /** 图集文件（顺序即服务端顺序） */
@@ -71,123 +47,14 @@ const images = computed<GalleryImage[]>(() => {
     }));
 });
 
-/** 本积木字段值（block_values.other） */
-const other = computed<Record<string, unknown>>(() => props.ctx.blockConfig(BLOCK_CODE) ?? {});
-const heading = computed(() => String(other.value.title ?? '').trim());
-const subtitle = computed(() => String(other.value.subtitle ?? '').trim());
-
-/** 标签拆分：支持 / ／ , ， 、 换行；去掉前导 # 并去重 */
-function parseTags(raw: unknown): string[] {
-  if (Array.isArray(raw)) {
-    return [...new Set(raw.map(tag => String(tag ?? '').replace(/^#+/, '').trim()).filter(Boolean))].slice(0, 8);
-  }
-  const text = String(raw ?? '');
-  return [
-    ...new Set(
-      text
-        .split(/[\/／,，、\n]+/)
-        .map(tag => tag.replace(/^#+/, '').trim())
-        .filter(Boolean)
-    )
-  ].slice(0, 8);
-}
-
-/** 链接归一：只允许站内路径（非 //）与 http/https 外链，其它协议一律不渲染 */
-function parseLink(raw: unknown): { href: string; external: boolean } | null {
-  const value = String(raw ?? '').trim();
-  if (!value) return null;
-  if (value.startsWith('/') && !value.startsWith('//') && !/[\s\\]/.test(value)) {
-    return { href: value, external: false };
-  }
-  try {
-    const url = new URL(value);
-    if (url.protocol === 'http:' || url.protocol === 'https:') {
-      return { href: url.href, external: true };
-    }
-  } catch {
-    /* 非法 URL 不渲染链接 */
-  }
-  return null;
-}
-
-/** 卡片信息（与图片按 index 对齐） */
-const metaItems = computed<CardMeta[]>(() => {
-  const raw = Array.isArray(other.value.items) ? other.value.items : [];
-  return raw.map(entry => {
-    const obj = (entry ?? {}) as Record<string, unknown>;
-    return {
-      title: String(obj.title ?? '').trim(),
-      desc: String(obj.desc ?? '').trim(),
-      tags: parseTags(obj.tags),
-      rawUrl: String(obj.url ?? '').trim(),
-      link: parseLink(obj.url)
-    };
-  });
-});
-
-/** 是否启用卡片信息模式（标题 / 说明 / 任一非空 items） */
-const hasMeta = computed(
-  () =>
-    Boolean(heading.value || subtitle.value) ||
-    metaItems.value.some(item => item.title || item.desc || item.tags.length || item.link)
-);
-
-/** 卡片列表：图片与卡片信息按 index 对齐；有 items 但没图时用占位封面 */
-const cards = computed<GalleryCard[]>(() => {
-  const total = Math.max(images.value.length, metaItems.value.length);
-  return Array.from({ length: total }, (_, index) => {
-    const image = images.value[index] ?? null;
-    const meta = metaItems.value[index] ?? { title: '', desc: '', tags: [], rawUrl: '', link: null };
-    return {
-      key: image ? image.key : `card#${index}`,
-      image,
-      imageIndex: image ? index : null,
-      title: meta.title,
-      desc: meta.desc,
-      tags: meta.tags,
-      rawUrl: meta.rawUrl,
-      link: meta.link,
-      initial: (meta.title || '图').trim().slice(0, 1).toUpperCase()
-    };
-  });
-});
-
-/** 分类标签（按首次出现顺序；含每个标签下的卡片数） */
-const allTags = computed<Array<{ name: string; count: number }>>(() => {
-  const order: string[] = [];
-  const counts = new Map<string, number>();
-  for (const card of cards.value) {
-    for (const tag of card.tags) {
-      if (!counts.has(tag)) order.push(tag);
-      counts.set(tag, (counts.get(tag) ?? 0) + 1);
-    }
-  }
-  return order.map(name => ({ name, count: counts.get(name) ?? 0 }));
-});
-
-const activeTag = ref('');
-
-watch(allTags, tags => {
-  if (activeTag.value && !tags.some(tag => tag.name === activeTag.value)) activeTag.value = '';
-});
-
-/** 当前分类下可见的卡片（多标签卡片会出现在每个所属分类） */
-const visibleCards = computed(() =>
-  activeTag.value ? cards.value.filter(card => card.tags.includes(activeTag.value)) : cards.value
-);
-
-/* ── 封面流（旧版 preview 区同构：3D 舞台、倒影卡、环形取邻、缩略图带） ── */
+/* ── 封面流：3D 舞台、倒影卡、环形取邻、缩略图带 ── */
 
 const flowIndex = ref(0);
 
-watch(activeTag, () => {
-  flowIndex.value = 0;
-});
-
 watch(
-  () => visibleCards.value.length,
+  () => images.value.length,
   () => {
-    const total = visibleCards.value.length;
+    const total = images.value.length;
     if (!total) {
       flowIndex.value = 0;
       return;
@@ -196,8 +63,6 @@ watch(
   },
   { immediate: true }
 );
-
-const activeCard = computed<GalleryCard | null>(() => visibleCards.value[flowIndex.value] ?? null);
 
 /** 封面流 3D 布局常量（与旧版 useCoverFlow / media-block 同源） */
 const CF = { baseCard: 290, rotateY: 52, spacing: 115, centerOffset: 65, zDepth: 150 } as const;
@@ -220,7 +85,7 @@ const cfRatio = computed(() => cardSize.value / CF.baseCard);
 
 /** 环形取邻：第 1 张的左邻是最后一张，任意位置左右都有卡片、首尾不断层 */
 function offsetFor(index: number): number {
-  const total = visibleCards.value.length;
+  const total = images.value.length;
   let offset = index - flowIndex.value;
   if (offset > total / 2) offset -= total;
   else if (offset < -total / 2) offset += total;
@@ -233,7 +98,7 @@ function offsetFor(index: number): number {
  */
 const cfCards = computed(() => {
   const ratio = cfRatio.value;
-  return visibleCards.value.map((card, index) => {
+  return images.value.map((image, index) => {
     const offset = offsetFor(index);
     const abs = Math.abs(offset);
     const active = index === flowIndex.value;
@@ -256,13 +121,13 @@ const cfCards = computed(() => {
         zIndex: String(100 - abs)
       };
     }
-    return { card, index, active, hidden: abs > 5, style };
+    return { image, index, active, hidden: abs > 5, style };
   });
 });
 
 /** 跳到指定张（越界按环形取模——按到边界没反应会让人以为坏了） */
 function goTo(index: number): void {
-  const total = visibleCards.value.length;
+  const total = images.value.length;
   if (total < 2) return;
   flowIndex.value = ((index % total) + total) % total;
 }
@@ -299,7 +164,7 @@ function onTouchEnd(event: TouchEvent): void {
 
 /** 键盘切换：输入焦点在表单控件、编辑弹窗打开或灯箱开着时不抢按键 */
 function onKey(event: KeyboardEvent): void {
-  if (!visibleCards.value.length || lightboxActive.value != null || props.ctx.editing.value) return;
+  if (!images.value.length || lightboxActive.value != null || props.ctx.editing.value) return;
   const target = event.target as HTMLElement | null;
   if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return;
   if (event.key === 'ArrowLeft') step(-1);
@@ -323,14 +188,13 @@ const lightboxImages = computed<LightboxImage[]>(() =>
   images.value.map(row => ({ src: row.url, name: row.name }))
 );
 
-/** 点卡：点激活的那张放大看，点两侧的就切过去（旧版 onCoverClick 同语义） */
+/** 点卡：点激活的那张放大看，点两侧的就切过去 */
 function onCardClick(index: number): void {
   if (index !== flowIndex.value) {
     goTo(index);
     return;
   }
-  const card = visibleCards.value[index];
-  if (card?.imageIndex != null) lightboxActive.value = card.imageIndex;
+  lightboxActive.value = index;
 }
 
 /* ── 删除（与文件积木同判据：owned + item:delete + 非预览模式） ──────────── */
@@ -357,19 +221,12 @@ async function onDelete(image: GalleryImage): Promise<void> {
   if (!canDelete.value || removingKey.value) return;
   await props.ctx.removeFile(image.key);
 }
-
-/** 缩略图带：仅显示有图片的卡片（无图占位卡不占缩略图位） */
-const thumbCards = computed(() =>
-  visibleCards.value
-    .map((card, index) => ({ card, index }))
-    .filter(entry => Boolean(entry.card.image))
-);
 </script>
 
 <template>
   <section class="gb">
-    <!-- 空态占位：没有图片也没有卡片信息时显示虚线框 + 提示 -->
-    <div v-if="!cards.length" class="gb__empty">
+    <!-- 空态占位：没有图片时显示虚线框 + 提示 -->
+    <div v-if="!images.length" class="gb__empty">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect x="3" y="4" width="18" height="16" rx="2" />
         <circle cx="9" cy="10" r="1.6" />
@@ -379,39 +236,6 @@ const thumbCards = computed(() =>
     </div>
 
     <template v-else>
-      <header v-if="hasMeta && (heading || subtitle || allTags.length)" class="gb__head">
-        <div v-if="heading || subtitle" class="gb__heading">
-          <h3 v-if="heading" class="gb__heading-title">{{ heading }}</h3>
-          <p v-if="subtitle" class="gb__heading-sub">{{ subtitle }}</p>
-        </div>
-        <div v-if="allTags.length" class="gb__filters" role="tablist" aria-label="图集分类">
-          <button
-            class="gb__filter"
-            :class="{ 'is-on': !activeTag }"
-            type="button"
-            role="tab"
-            :aria-selected="!activeTag"
-            @click="activeTag = ''"
-          >
-            全部
-            <span class="gb__filter-n">{{ cards.length }}</span>
-          </button>
-          <button
-            v-for="tag in allTags"
-            :key="tag.name"
-            class="gb__filter"
-            :class="{ 'is-on': activeTag === tag.name }"
-            type="button"
-            role="tab"
-            :aria-selected="activeTag === tag.name"
-            @click="activeTag = activeTag === tag.name ? '' : tag.name"
-          >
-            {{ tag.name }}
-            <span class="gb__filter-n">{{ tag.count }}</span>
-          </button>
-        </div>
-      </header>
-
       <!-- 封面流舞台：3D 卡绝对定位，必须有确定高度；overflow 裁掉卡外倒影 -->
       <div class="gb__stage-wrap">
         <div
@@ -420,7 +244,7 @@ const thumbCards = computed(() =>
           @touchstart.passive="onTouchStart"
           @touchend.passive="onTouchEnd"
         >
-          <button v-if="visibleCards.length > 1" class="gb__nav gb__nav--prev" type="button" aria-label="上一张" @click="step(-1)">
+          <button v-if="images.length > 1" class="gb__nav gb__nav--prev" type="button" aria-label="上一张" @click="step(-1)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M15 5l-7 7 7 7" />
             </svg>
@@ -429,7 +253,7 @@ const thumbCards = computed(() =>
           <div class="gb__flow">
             <div
               v-for="entry in cfCards"
-              :key="entry.card.key"
+              :key="entry.image.key"
               class="gb__slide"
               :class="{ 'is-active': entry.active, 'is-hidden': entry.hidden }"
               :style="entry.style"
@@ -437,69 +261,61 @@ const thumbCards = computed(() =>
             >
               <div class="gb__face">
                 <img
-                  v-if="entry.card.image"
-                  :src="entry.card.image.url"
-                  :alt="entry.card.title || entry.card.image.name"
+                  :src="entry.image.url"
+                  :alt="entry.image.name"
                   loading="lazy"
                   draggable="false"
                 />
-                <div v-else class="gb__placeholder" aria-hidden="true">
-                  <span>{{ entry.card.initial }}</span>
-                </div>
                 <!-- 两侧卡的暗角：距离感靠明度补一层 -->
                 <span class="gb__dimmer" aria-hidden="true"></span>
               </div>
 
               <!-- 激活卡浮层：页码 / 下载 / 放大 / 删除 -->
-              <template v-if="entry.active">
-                <div v-if="entry.card.image || canDelete" class="gb__tools" @click.stop>
-                  <span v-if="visibleCards.length > 1" class="gb__pill mono-num">{{ flowIndex + 1 }} / {{ visibleCards.length }}</span>
-                  <span class="gb__acts">
-                    <a
-                      v-if="entry.card.image"
-                      class="gb__pill gb__pill--icon"
-                      :href="entry.card.image.url"
-                      :download="entry.card.image.name"
-                      :aria-label="`下载 ${entry.card.image.name}`"
-                      :title="`下载 ${entry.card.image.name}`"
-                    >
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M12 3v12M7 10l5 5 5-5M4 19h16" />
-                      </svg>
-                    </a>
-                    <button
-                      v-if="entry.card.image"
-                      class="gb__pill gb__pill--icon"
-                      type="button"
-                      :aria-label="`放大预览 ${entry.card.image.name}`"
-                      :title="`放大预览 ${entry.card.image.name}`"
-                      @click="lightboxActive = entry.card.imageIndex"
-                    >
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <circle cx="11" cy="11" r="7" />
-                        <path d="M21 21l-4.3-4.3M11 8v6M8 11h6" />
-                      </svg>
-                    </button>
-                    <button
-                      v-if="canDelete && entry.card.image"
-                      class="gb__pill gb__pill--icon gb__pill--danger"
-                      type="button"
-                      :disabled="removingKey === entry.card.image.key"
-                      :aria-label="`删除 ${entry.card.image.name}`"
-                      :title="`删除 ${entry.card.image.name}`"
-                      @click="onDelete(entry.card.image)"
-                    >
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" />
-                      </svg>
-                    </button>
-                  </span>
-                </div>
-              </template>
+              <div v-if="entry.active" class="gb__tools" @click.stop>
+                <span v-if="images.length > 1" class="gb__pill mono-num">{{ flowIndex + 1 }} / {{ images.length }}</span>
+                <span class="gb__acts">
+                  <a
+                    class="gb__pill gb__pill--icon"
+                    :href="entry.image.url"
+                    :download="entry.image.name"
+                    :aria-label="`下载 ${entry.image.name}`"
+                    :title="`下载 ${entry.image.name}`"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M12 3v12M7 10l5 5 5-5M4 19h16" />
+                    </svg>
+                  </a>
+                  <button
+                    class="gb__pill gb__pill--icon"
+                    type="button"
+                    :aria-label="`放大预览 ${entry.image.name}`"
+                    :title="`放大预览 ${entry.image.name}`"
+                    @click="lightboxActive = entry.index"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <circle cx="11" cy="11" r="7" />
+                      <path d="M21 21l-4.3-4.3M11 8v6M8 11h6" />
+                    </svg>
+                  </button>
+                  <button
+                    v-if="canDelete"
+                    class="gb__pill gb__pill--icon gb__pill--danger"
+                    type="button"
+                    :disabled="removingKey === entry.image.key"
+                    :aria-label="`删除 ${entry.image.name}`"
+                    :title="`删除 ${entry.image.name}`"
+                    @click="onDelete(entry.image)"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6" />
+                    </svg>
+                  </button>
+                </span>
+              </div>
             </div>
           </div>
 
-          <button v-if="visibleCards.length > 1" class="gb__nav gb__nav--next" type="button" aria-label="下一张" @click="step(1)">
+          <button v-if="images.length > 1" class="gb__nav gb__nav--next" type="button" aria-label="下一张" @click="step(1)">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M9 5l7 7-7 7" />
             </svg>
@@ -507,50 +323,17 @@ const thumbCards = computed(() =>
         </div>
 
         <!-- 缩略图带：快速跳转 -->
-        <div v-if="thumbCards.length > 1" class="gb__thumbs">
+        <div v-if="images.length > 1" class="gb__thumbs">
           <button
-            v-for="entry in thumbCards"
-            :key="entry.card.key"
+            v-for="(image, index) in images"
+            :key="image.key"
             class="gb__thumb"
-            :class="{ 'is-on': entry.index === flowIndex }"
+            :class="{ 'is-on': index === flowIndex }"
             type="button"
-            :aria-label="`跳到 ${entry.card.title || entry.card.image?.name || entry.index + 1}`"
-            @click="goTo(entry.index)"
+            :aria-label="`跳到 ${image.name || index + 1}`"
+            @click="goTo(index)"
           >
-            <img :src="entry.card.image?.url" :alt="entry.card.image?.name || ''" loading="lazy" draggable="false" />
-          </button>
-        </div>
-      </div>
-
-      <!-- 当前卡片信息：标题 / 描述 / 标签 / 链接 -->
-      <div v-if="hasMeta && activeCard && (activeCard.title || activeCard.desc || activeCard.tags.length || activeCard.link)" class="gb__info">
-        <div class="gb__info-head">
-          <h4 v-if="activeCard.title" class="gb__info-title">{{ activeCard.title }}</h4>
-          <a
-            v-if="activeCard.link"
-            class="gb__link"
-            :href="activeCard.link.href"
-            :target="activeCard.link.external ? '_blank' : undefined"
-            :rel="activeCard.link.external ? 'noopener noreferrer' : undefined"
-            :title="activeCard.rawUrl"
-          >
-            打开链接
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-              <path d="M7 17L17 7M9 7h8v8" />
-            </svg>
-          </a>
-        </div>
-        <p v-if="activeCard.desc" class="gb__info-desc">{{ activeCard.desc }}</p>
-        <div v-if="activeCard.tags.length" class="gb__tags">
-          <button
-            v-for="tag in activeCard.tags"
-            :key="tag"
-            class="gb__tag"
-            :class="{ 'is-on': activeTag === tag }"
-            type="button"
-            @click="activeTag = activeTag === tag ? '' : tag"
-          >
-            #{{ tag }}
+            <img :src="image.url" :alt="image.name" loading="lazy" draggable="false" />
           </button>
         </div>
       </div>
@@ -586,81 +369,6 @@ const thumbCards = computed(() =>
 .gb__empty svg {
   width: 28px;
   height: 28px;
-}
-
-/* ── 标题 + 分类筛选 ─────────────────────────────────────────────────── */
-.gb__head {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
-}
-
-.gb__heading {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.gb__heading-title {
-  margin: 0;
-  font-size: var(--fs-lg, 17px);
-  font-weight: 700;
-  line-height: 1.35;
-  color: var(--mauth-text);
-}
-
-.gb__heading-sub {
-  margin: 0;
-  font-size: var(--fs-sm, 12.5px);
-  line-height: 1.6;
-  color: var(--mauth-text-mid);
-}
-
-.gb__filters {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.gb__filter {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 30px;
-  padding: 0 11px;
-  border: 1px solid var(--mauth-border);
-  border-radius: 999px;
-  background: var(--mauth-surface);
-  color: var(--mauth-text-mid);
-  font: inherit;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1;
-  white-space: nowrap;
-  cursor: pointer;
-  transition:
-    color 0.15s,
-    border-color 0.15s,
-    background-color 0.15s;
-}
-
-.gb__filter:hover {
-  color: var(--mauth-text);
-  border-color: color-mix(in srgb, var(--mauth-primary) 34%, var(--mauth-border));
-}
-
-.gb__filter.is-on {
-  border-color: var(--mauth-primary);
-  background: color-mix(in srgb, var(--mauth-primary) 13%, transparent);
-  color: var(--mauth-primary);
-  font-weight: 600;
-}
-
-.gb__filter-n {
-  font-size: 10.5px;
-  font-variant-numeric: tabular-nums;
-  opacity: 0.75;
 }
 
 /* ── 封面流舞台 ──────────────────────────────────────────────────────── */
@@ -759,22 +467,6 @@ const thumbCards = computed(() =>
   height: 100%;
   object-fit: contain;
   pointer-events: none;
-  user-select: none;
-}
-
-.gb__placeholder {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-  background:
-    radial-gradient(60% 70% at 18% 12%, color-mix(in srgb, var(--mauth-primary) 34%, transparent), transparent 70%),
-    radial-gradient(55% 65% at 86% 88%, color-mix(in srgb, var(--mauth-primary-2, var(--mauth-primary)) 24%, transparent), transparent 70%),
-    var(--mauth-surface-2);
-  color: color-mix(in srgb, var(--mauth-primary) 72%, var(--mauth-text));
-  font-size: 44px;
-  font-weight: 700;
   user-select: none;
 }
 
@@ -935,93 +627,6 @@ button.gb__pill:hover:not(:disabled) {
   border-color: var(--mauth-primary);
   box-shadow: 0 0 0 1px var(--mauth-primary);
   opacity: 1;
-}
-
-/* ── 当前卡片信息 ────────────────────────────────────────────────────── */
-.gb__info {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 10px 12px 12px;
-  border: 1px solid var(--mauth-border);
-  border-radius: var(--mauth-radius-sm, 9px);
-  background: var(--mauth-surface);
-  min-width: 0;
-}
-
-.gb__info-head {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.gb__info-title {
-  margin: 0;
-  font-size: 14px;
-  font-weight: 650;
-  line-height: 1.45;
-  color: var(--mauth-text);
-  min-width: 0;
-}
-
-.gb__info-desc {
-  margin: 0;
-  font-size: 12.5px;
-  line-height: 1.65;
-  color: var(--mauth-text-mid);
-}
-
-.gb__tags {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  margin-top: 2px;
-}
-
-.gb__tag {
-  padding: 2px 7px;
-  border: 1px solid var(--mauth-border);
-  border-radius: 999px;
-  background: var(--mauth-surface-2);
-  color: var(--mauth-text-mid);
-  font: inherit;
-  font-size: 10.5px;
-  line-height: 1.5;
-  cursor: pointer;
-  transition:
-    color 0.15s,
-    border-color 0.15s,
-    background-color 0.15s;
-}
-
-.gb__tag:hover,
-.gb__tag.is-on {
-  border-color: color-mix(in srgb, var(--mauth-primary) 45%, var(--mauth-border));
-  background: color-mix(in srgb, var(--mauth-primary) 12%, transparent);
-  color: var(--mauth-primary);
-}
-
-.gb__link {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex: none;
-  color: var(--mauth-primary);
-  font-size: 12px;
-  font-weight: 600;
-  line-height: 1.5;
-  text-decoration: none;
-}
-
-.gb__link:hover {
-  text-decoration: underline;
-}
-
-.gb__link svg {
-  width: 13px;
-  height: 13px;
-  display: block;
 }
 
 @media (max-width: 820px) {
